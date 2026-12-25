@@ -1,0 +1,10 @@
+[
+  { "code": "id", "label": "ID — Indonesia", "dir": "ltr" },
+  { "code": "ms", "label": "MS — Melayu", "dir": "ltr" },
+  { "code": "en", "label": "EN — English", "dir": "ltr" },
+  { "code": "ar", "label": "AR — العربية", "dir": "rtl" },
+  { "code": "zh", "label": "ZH — 中文", "dir": "ltr" },
+  { "code": "ru", "label": "RU — Русский", "dir": "ltr" },
+  { "code": "fr", "label": "FR — Français", "dir": "ltr" },
+  { "code": "es", "label": "ES — Español", "dir": "ltr" }
+]

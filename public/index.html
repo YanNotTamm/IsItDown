@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <meta name="theme-color" content="#f4f4f0" />
+    <title>IsItDown // Telemetry</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body class="booting">
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <div class="micro-label">[ ISITDOWN // REV 3.2 ] &bull; CRON */2 * * * *</div>
+          <h1 class="macro-title">IsItDown</h1>
+          <p class="subtitle" id="last-refresh">MENYINKRONKAN DATA…</p>
+        </div>
+        <div class="actions">
+          <select id="lang-select" class="lang-select" aria-label="Language"></select>
+          <button type="button" class="btn btn-primary" id="btn-check">
+            <span class="btn-label" data-i18n="btnCheck">&gt;&gt; CEK SEKARANG</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-test-alert">
+            <span class="btn-label" data-i18n="btnTestAlert">[!] ALERT UJI</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-toggle-settings">
+            <span class="btn-label" data-i18n="btnSettings">[=] PENGATURAN</span>
+          </button>
+        </div>
+        <div class="refresh-track" aria-hidden="true">
+          <div class="refresh-bar" id="refresh-bar"></div>
+        </div>
+      </header>
+
+      <div class="notice hidden" id="action-feedback" role="status" aria-live="polite"></div>
+      <div class="banner-stale hidden" id="stale-banner" role="alert" data-i18n="staleBanner">
+        [!] DATA BASI &mdash; PENGECEKAN TERAKHIR LEBIH DARI 6 MENIT LALU. PERIKSA CRON / HEARTBEAT.
+      </div>
+
+      <section class="summary-grid enter" aria-label="Ringkasan status">
+        <div class="stat-cell stat-up">
+          <span class="stat-label" data-i18n="statUp">[01] NODE UP</span>
+          <output class="stat-value" id="summary-up">0</output>
+        </div>
+        <div class="stat-cell stat-down">
+          <span class="stat-label" data-i18n="statDown">[02] NODE DOWN</span>
+          <output class="stat-value" id="summary-down">0</output>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label" data-i18n="statActive">[03] AKTIF</span>
+          <output class="stat-value" id="summary-total">0</output>
+        </div>
+      </section>
+
+      <section class="section enter">
+        <div class="section-bar">
+          <h2 class="section-title" data-i18n="sectionTargets">[ TARGET SERVER ]</h2>
+          <span class="micro-label" data-i18n="sectionTargetsHint">TAP NODE UNTUK DETAIL &amp; GRAFIK</span>
+        </div>
+        <div class="cards-grid" id="target-cards"></div>
+      </section>
+
+      <section class="section panel enter">
+        <div class="section-bar">
+          <h2 class="section-title" data-i18n="sectionIncidents">[ LOG INSIDEN // 50 TERAKHIR ]</h2>
+          <span class="micro-label">WAKTU WIB (UTC+7)</span>
+        </div>
+        <div class="table-wrap" role="region" aria-label="Riwayat insiden" tabindex="0">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="thTarget">Target</th>
+                <th scope="col" data-i18n="thStart">Mulai</th>
+                <th scope="col" data-i18n="thEnd">Selesai</th>
+                <th scope="col" data-i18n="thDuration">Durasi</th>
+                <th scope="col" data-i18n="thError">Error</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-body">
+              <tr>
+                <td colspan="5" class="muted" data-i18n="loadingIncidents">MEMUAT INSIDEN…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="footer-meta">
+          <span>+ CLOUDFLARE WORKERS / D1 TELEMETRY</span>
+          <span id="refresh-label">AUTO-REFRESH: 60 DTK</span>
+        </div>
+        <div class="footer-credit">
+          Crafted with 10L of Coffee by
+          <a
+            href="https://yannottamm.my.id"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-link"
+          >YanNotTamm</a>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Modal: Detail Server & Grafik -->
+    <dialog class="modal modal-wide" id="detail-dialog" aria-labelledby="detail-title">
+      <div class="modal-head">
+        <div>
+          <p class="micro-label" id="detail-url">---</p>
+          <h2 class="modal-title" id="detail-title">DETAIL SERVER</h2>
+        </div>
+        <button type="button" class="btn-link" id="btn-close-detail" data-i18n="btnClose">[X] TUTUP</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-stats" id="detail-stats"></div>
+        <div class="card-error hidden" id="detail-error"></div>
+
+        <div class="detail-chart-block">
+          <div class="section-bar">
+            <h3 class="section-title" data-i18n="chartTitle">[ LATENCY 24 JAM ]</h3>
+            <span class="micro-label">WAKTU WIB</span>
+          </div>
+          <div class="chart-wrap" id="chart-container">
+            <p class="muted" data-i18n="loadingChart">MEMUAT GRAFIK…</p>
+          </div>
+        </div>
+
+        <div class="detail-incidents-block">
+          <div class="section-bar">
+            <h3 class="section-title" data-i18n="serverIncidentsTitle">[ INSIDEN SERVER INI ]</h3>
+            <span class="micro-label" id="detail-inc-count">0</span>
+          </div>
+          <div class="detail-inc-list" id="detail-incidents"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Modal: Pengaturan Target -->
+    <dialog class="modal modal-wide" id="settings-dialog" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <div>
+          <p class="micro-label" data-i18n="settingsMeta">[ KONFIGURASI // MAKS 10 ]</p>
+          <h2 class="modal-title" id="settings-title" data-i18n="settingsTitle">PENGATURAN TARGET</h2>
+        </div>
+        <button type="button" class="btn-link" id="btn-close-settings" data-i18n="btnClose">[X] TUTUP</button>
+      </div>
+      <div class="modal-body">
+        <form id="add-target-form" class="target-form" novalidate>
+          <h3 class="form-title" data-i18n="addServerTitle">+ TAMBAH SERVER BARU</h3>
+          <label class="field">
+            <span class="meta-label" data-i18n="fieldName">Nama server</span>
+            <input type="text" id="new-name" name="name" data-i18n-placeholder="phName" placeholder="Contoh: VPS Jakarta" autocomplete="off" required />
+          </label>
+          <label class="field">
+            <span class="meta-label" data-i18n="fieldUrl">URL target (hostname, bukan IP)</span>
+            <input type="url" id="new-url" name="url" data-i18n-placeholder="phUrl" placeholder="https://api.domainanda.com/health" autocomplete="off" required />
+          </label>
+          <div class="field-pair">
+            <label class="field">
+              <span class="meta-label" data-i18n="fieldStatus">Status HTTP (opsional)</span>
+              <input type="number" id="new-status" name="expectedStatus" data-i18n-placeholder="phStatus" placeholder="default: 2xx" min="100" max="599" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span class="meta-label" data-i18n="fieldKeyword">Keyword (opsional)</span>
+              <input type="text" id="new-keyword" name="keyword" data-i18n-placeholder="phKeyword" placeholder="teks wajib di respon" autocomplete="off" />
+            </label>
+          </div>
+          <p class="form-error hidden" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary"><span class="btn-label" data-i18n="btnAddServer">+ TAMBAH SERVER</span></button>
+          </div>
+        </form>
+
+        <div class="settings-divider"></div>
+        <h3 class="form-title" data-i18n="registeredTitle">[ SERVER TERDAFTAR ]</h3>
+        <div class="settings-list" id="settings-target-list"></div>
+      </div>
+    </dialog>
+
+    <!-- Modal: Konfirmasi Hapus -->
+    <dialog class="modal modal-sm" id="confirm-dialog" aria-labelledby="confirm-title">
+      <form method="dialog" class="modal-body">
+        <p class="micro-label">[!] KONFIRMASI</p>
+        <h2 class="modal-title" id="confirm-title" data-i18n="confirmTitle">Hapus server?</h2>
+        <p class="dialog-text" id="confirm-text"></p>
+        <div class="dialog-actions">
+          <button type="submit" value="cancel" class="btn btn-secondary" data-i18n="btnCancel">BATAL</button>
+          <button type="submit" value="confirm" class="btn btn-danger-solid" data-i18n="btnDelete">HAPUS</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
