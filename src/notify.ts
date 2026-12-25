@@ -45,12 +45,52 @@ export function formatDuration(durationMs: number): string {
   return `${minutes}m ${seconds}d`;
 }
 
+function getActionAdvice(error: string): string {
+  const s = error;
+  if (/\bHTTP\s+530\b/i.test(s)) {
+    return "• Cek apakah server/VPS hidup dan terkoneksi internet.\n• Restart layanan Cloudflare Tunnel (<code>systemctl status cloudflared</code>).\n• Periksa konfigurasi DNS origin di Cloudflare.";
+  }
+  if (/\bHTTP\s+521\b/i.test(s)) {
+    return "• Pastikan web server (Nginx/Apache/aaPanel) berjalan.\n• Cek port 80/443 tidak tertutup firewall.\n• Periksa apakah layanan baru saja crash/restart.";
+  }
+  if (/\bHTTP\s+52[234]\b/i.test(s)) {
+    return "• Cek beban CPU/RAM/disk di server.\n• Pastikan IP/firewall tidak memblokir koneksi Cloudflare.\n• Cek koneksi jaringan ISP atau datacenter server.";
+  }
+  if (/\bHTTP\s+52[56]\b|ssl|tls|certificate/i.test(s)) {
+    return "• Periksa masa berlaku sertifikat SSL (Let's Encrypt/Origin Cert).\n• Pastikan mode SSL di Cloudflare sesuai (Full / Full Strict).";
+  }
+  if (/\bHTTP\s+50[234]\b/i.test(s)) {
+    return "• Cek status backend/container/PHP/Node di belakang reverse proxy.\n• Periksa log error web server & penggunaan RAM/disk.\n• Restart layanan aplikasi jika hang.";
+  }
+  if (/\bHTTP\s+500\b/i.test(s)) {
+    return "• Cek log error aplikasi di server.\n• Pastikan koneksi database dan disk tidak penuh.";
+  }
+  if (/\bHTTP\s+404\b/i.test(s)) {
+    return "• Pastikan URL endpoint yang dipantau benar dan masih tersedia.\n• Cek konfigurasi route/vhost di web server.";
+  }
+  if (/\bHTTP\s+403\b/i.test(s)) {
+    return "• Cek aturan WAF/Cloudflare Security/firewall agar tidak memblokir monitor.\n• Pastikan izin akses endpoint sesuai.";
+  }
+  if (/\bHTTP\s+30[12378]\b|redirect/i.test(s)) {
+    return "• Server mengalihkan ke halaman lain (mis. login).\n• Gunakan endpoint khusus <code>/health</code> yang langsung membalas HTTP 200.";
+  }
+  if (/timeout|aborted/i.test(s)) {
+    return "• Server tidak membalas dalam 10 detik.\n• Cek beban CPU/RAM, koneksi jaringan, dan status web server.";
+  }
+  if (/dns|enotfound|name not resolved/i.test(s)) {
+    return "• Periksa record DNS domain dan status nameserver Cloudflare.";
+  }
+  if (/keyword/i.test(s)) {
+    return "• Server membalas HTTP 2xx, tetapi teks kunci (keyword) tidak ditemukan.\n• Cek apakah halaman menampilkan pesan error atau berubah.";
+  }
+  return "• Cek status server via SSH/console dan periksa log layanan terkait.\n• Pastikan jaringan, firewall, dan resource (CPU/RAM/disk) normal.";
+}
+
 function truncateHtmlSafe(text: string, maxLength: number): string {
   if (text.length <= maxLength) {
     return text;
   }
   const sliced = text.slice(0, maxLength - 3);
-  // Avoid cutting inside an HTML entity like &amp;
   const lastAmp = sliced.lastIndexOf("&");
   const lastSemi = sliced.lastIndexOf(";");
   const safeSlice = lastAmp > lastSemi ? sliced.slice(0, lastAmp) : sliced;
@@ -75,9 +115,18 @@ export function formatDownMessage(
   const safeUrl = escapeHtml(target.url);
   const safeError = escapeHtml(error);
   const timeText = escapeHtml(formatWibTime(startedAt));
+  const advice = getActionAdvice(error);
 
-  const header = `<b>🔴 DOWN: ${safeName}</b>\nURL: ${safeUrl}\nError: `;
-  const footer = `\nGagal pertama: ${timeText}`;
+  const header =
+    `<b>🔴 SERVER DOWN: ${safeName}</b>\n` +
+    `━━━━━━━━━━━━━━━━━━\n` +
+    `<b>URL:</b> ${safeUrl}\n` +
+    `<b>Gagal pertama:</b> ${timeText}\n` +
+    `<b>Penyebab:</b> `;
+  const footer =
+    `\n\n<b>Saran tindakan:</b>\n${advice}\n\n` +
+    `<i>Monitor: Is-It-Down? (cek ulang tiap 2 menit)</i>`;
+
   return fitMessageLimit(header, safeError, footer);
 }
 
@@ -91,13 +140,28 @@ export function formatRecoveryMessage(
   const durationText = escapeHtml(formatDuration(durationMs));
   const timeText = escapeHtml(formatWibTime(recoveredAt));
 
-  const header = `<b>🟢 PULIH: ${safeName}</b>\nURL: ${safeUrl}\nDurasi: ${durationText}\nPulih pada: `;
-  return fitMessageLimit(header, timeText, "");
+  const header =
+    `<b>🟢 SERVER PULIH: ${safeName}</b>\n` +
+    `━━━━━━━━━━━━━━━━━━\n` +
+    `<b>URL:</b> ${safeUrl}\n` +
+    `<b>Durasi gangguan:</b> ${durationText}\n` +
+    `<b>Pulih pada:</b> `;
+  const footer =
+    `\n\n<b>Catatan:</b>\n• Layanan sudah kembali merespons normal (2x cek berturut-turut).\n• Jika gangguan ini sering berulang, cek log sistem & resource server.\n\n` +
+    `<i>Monitor: Is-It-Down?</i>`;
+
+  return fitMessageLimit(header, timeText, footer);
 }
 
 export function formatTestMessage(nowMs: number): string {
   const timeText = escapeHtml(formatWibTime(nowMs));
-  return `<b>🧪 Pesan Uji Server Down Monitor</b>\nAlert Telegram berfungsi normal.\nWaktu: ${timeText}`;
+  return (
+    `<b>🧪 TES ALERT — Is-It-Down?</b>\n` +
+    `━━━━━━━━━━━━━━━━━━\n` +
+    `Koneksi bot Telegram berfungsi dengan baik.\n` +
+    `<b>Waktu uji:</b> ${timeText}\n\n` +
+    `<i>Alert otomatis akan dikirim saat server gagal 2x berturut-turut (DOWN) dan saat pulih 2x berturut-turut (PULIH).</i>`
+  );
 }
 
 export async function sendTelegramMessage(
