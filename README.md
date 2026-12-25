@@ -210,5 +210,7 @@ IsItDown includes a lightweight, zero-dependency i18n system under `public/local
 ---
 
 <p align="center">
+  <img src="public/favicon.svg" alt="IsItDown Logo" width="72" height="72" />
+  <br />
   Crafted with 10L of Coffee by <a href="https://yannottamm.my.id"><strong>YanNotTamm</strong></a>
 </p>
