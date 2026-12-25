@@ -1,5 +1,9 @@
 # IsItDown
 
+<p align="center">
+  <img src="public/favicon.svg" alt="IsItDown Logo" width="88" height="88" />
+</p>
+
 A lightweight, self-hosted server uptime monitor and telemetry dashboard running **100% on the Cloudflare free tier** (Workers + D1 + Static Assets + Access), with instant Telegram alerts and dead-man's-switch heartbeat monitoring.
 
 Built with zero runtime dependencies, plain HTML/CSS/JS, and a clean Swiss Industrial Print UI.
@@ -210,7 +214,5 @@ IsItDown includes a lightweight, zero-dependency i18n system under `public/local
 ---
 
 <p align="center">
-  <img src="public/favicon.svg" alt="IsItDown Logo" width="72" height="72" />
-  <br />
   Crafted with 10L of Coffee by <a href="https://yannottamm.my.id"><strong>YanNotTamm</strong></a>
 </p>
