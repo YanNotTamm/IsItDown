@@ -54,7 +54,10 @@ export async function runMonitorCycle(
   validateTargets(targets);
 
   // Step 1: Read existing state. If this fails, abort cycle (never treat as empty).
-  const existingStates = await loadTargetStates(env.DB);
+  const [existingStates, tgConfig] = await Promise.all([
+    loadTargetStates(env.DB),
+    getTelegramConfig(env.DB, env),
+  ]);
   const stateMap = new Map(existingStates.map((s) => [s.targetId, s]));
   const targetMap = new Map(targets.map((t) => [t.id, t]));
 
@@ -86,6 +89,7 @@ export async function runMonitorCycle(
           target,
           evaluated.action.startedAt,
           evaluated.action.error,
+          tgConfig.lang,
         ),
         createdAt: nowMs,
       });
@@ -99,6 +103,7 @@ export async function runMonitorCycle(
           target,
           evaluated.action.recoveredAt,
           evaluated.action.durationMs,
+          tgConfig.lang,
         ),
         createdAt: nowMs,
       });
@@ -120,7 +125,6 @@ export async function runMonitorCycle(
 
   // Step 4: Drain outbox oldest-first. Stop on first failure without deleting or pinging heartbeat.
   const pendingOutbox = await getPendingOutbox(env.DB);
-  const tgConfig = await getTelegramConfig(env.DB, env);
   let outboxSent = 0;
   let outboxRemaining = pendingOutbox.length;
 

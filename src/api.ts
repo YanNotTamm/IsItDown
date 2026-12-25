@@ -15,6 +15,7 @@ import {
   removeTarget,
   removeTelegramRecipient,
   saveTarget,
+  saveTelegramLang,
 } from "./store";
 
 export interface ApiOptions {
@@ -369,6 +370,21 @@ export async function handleApiRequest(
     }
   }
 
+  if (path === "/api/telegram/lang") {
+    if (method !== "POST") {
+      return jsonResponse({ error: "Method not allowed" }, 405);
+    }
+    let body: { lang?: unknown };
+    try {
+      body = (await request.json()) as { lang?: unknown };
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body" }, 400);
+    }
+    const lang = typeof body.lang === "string" ? body.lang.trim().slice(0, 10) : "id";
+    await saveTelegramLang(env.DB, lang, nowMs);
+    return jsonResponse({ ok: true, lang });
+  }
+
   if (path === "/api/telegram/save") {
     if (method !== "POST") {
       return jsonResponse({ error: "Method not allowed" }, 405);
@@ -405,7 +421,7 @@ export async function handleApiRequest(
 
     let testSent = false;
     try {
-      await sendTelegramMessage(token, chatId, formatTestMessage(nowMs), fetchFn);
+      await sendTelegramMessage(token, chatId, formatTestMessage(nowMs, existing.lang), fetchFn);
       testSent = true;
     } catch {
       testSent = false;
@@ -455,7 +471,7 @@ export async function handleApiRequest(
         await sendTelegramMessage(
           tg.botToken,
           r.chatId,
-          formatTestMessage(nowMs),
+          formatTestMessage(nowMs, tg.lang),
           fetchFn,
         );
         sentCount++;

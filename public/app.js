@@ -198,7 +198,13 @@
           elLangSelect.appendChild(opt);
         }
         elLangSelect.addEventListener("change", () => {
-          loadLocale(elLangSelect.value);
+          const nextLang = elLangSelect.value;
+          loadLocale(nextLang);
+          fetch("/api/telegram/lang", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lang: nextLang }),
+          }).catch(() => {});
         });
       }
       let saved = null;

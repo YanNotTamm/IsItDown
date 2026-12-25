@@ -184,6 +184,7 @@ export interface TelegramConfig {
   chatId: string;
   accountName?: string;
   recipients: TelegramRecipient[];
+  lang: string;
   source: "db" | "env" | "none";
 }
 
@@ -215,17 +216,19 @@ export async function getTelegramConfig(
   env: Env,
 ): Promise<TelegramConfig> {
   let dbToken = "";
+  let dbLang = "id";
   let recipients: TelegramRecipient[] = [];
 
   try {
     const { results } = await db
       .prepare(
-        `SELECT key, value FROM settings WHERE key IN ('tg_bot_token', 'tg_chat_id', 'tg_account_name', 'tg_recipients')`,
+        `SELECT key, value FROM settings WHERE key IN ('tg_bot_token', 'tg_chat_id', 'tg_account_name', 'tg_recipients', 'tg_lang')`,
       )
       .all<{ key: string; value: string }>();
 
     const map = new Map((results ?? []).map((r) => [r.key, r.value]));
     dbToken = map.get("tg_bot_token")?.trim() ?? "";
+    dbLang = map.get("tg_lang")?.trim() || "id";
     recipients = parseRecipients(map.get("tg_recipients"));
 
     // Backward compat: migrate legacy single tg_chat_id row
@@ -252,6 +255,7 @@ export async function getTelegramConfig(
       chatId: recipients[0].chatId,
       accountName: recipients[0].accountName,
       recipients,
+      lang: dbLang,
       source: dbToken ? "db" : "env",
     };
   }
@@ -260,8 +264,23 @@ export async function getTelegramConfig(
     botToken: effectiveToken,
     chatId: "",
     recipients,
+    lang: dbLang,
     source: "none",
   };
+}
+
+export async function saveTelegramLang(
+  db: D1Database,
+  lang: string,
+  nowMs: number,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_at) VALUES ('tg_lang', ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    )
+    .bind(lang.trim().slice(0, 10) || "id", nowMs)
+    .run();
 }
 
 export async function addTelegramRecipient(
