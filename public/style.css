@@ -92,14 +92,27 @@ body {
   word-break: break-all;
 }
 
-.macro-title {
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
   margin: var(--s2) 0 var(--s1);
+}
+
+.brand-logo {
+  display: block;
+  width: clamp(32px, 4.2vw, 44px);
+  height: clamp(32px, 4.2vw, 44px);
+  flex-shrink: 0;
+}
+
+.macro-title {
+  margin: 0;
   font-family: var(--font-sans);
   font-weight: 900;
   font-size: clamp(1.85rem, 5vw, 3.25rem);
   line-height: 0.92;
   letter-spacing: -0.04em;
-  text-transform: uppercase;
 }
 
 .subtitle {
