@@ -900,28 +900,114 @@ html[dir="rtl"] .card-ping {
   animation: slide-in var(--dur-medium) var(--ease-enter) both;
 }
 
-.settings-table-wrap {
+.settings-server-list {
   border: 1px solid var(--text);
   background: var(--surface);
-  overflow-x: auto;
 }
 
-.settings-table .col-actions {
-  text-align: right;
-  white-space: nowrap;
-  width: 1%;
-}
-
-.settings-row-actions {
+.srv-row {
   display: flex;
-  justify-content: flex-end;
-  gap: var(--s2);
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--grid-line);
 }
 
-.settings-row-url {
+.srv-row:last-child {
+  border-bottom: none;
+}
+
+.srv-row-main {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.srv-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+}
+
+.srv-row-name {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.srv-row-url {
   color: var(--muted);
-  font-size: 0.74rem;
-  word-break: break-all;
+  font-size: 0.72rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.srv-row-actions {
+  display: flex;
+  gap: var(--s2);
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .srv-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s2);
+  }
+
+  .srv-row-main {
+    flex: none;
+  }
+
+  .srv-row-actions {
+    width: 100%;
+  }
+
+  .srv-row-actions .btn {
+    flex: 1 1 0;
+  }
+}
+
+.tg-recipients-list {
+  display: grid;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+
+.tg-recipient-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--grid-line);
+  background: var(--surface-alt);
+  font-size: 0.76rem;
+}
+
+.tg-recipient-meta {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.tg-recipient-name {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tg-recipient-id {
+  font-size: 0.7rem;
+  color: var(--muted);
 }
 
 .tg-status-box {

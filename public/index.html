@@ -199,22 +199,11 @@
           </form>
         </div>
 
-        <div class="settings-table-wrap">
-          <table class="table settings-table">
-            <thead>
-              <tr>
-                <th scope="col" data-i18n="thTarget">Target</th>
-                <th scope="col">URL</th>
-                <th scope="col" class="col-actions">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="settings-target-list"></tbody>
-          </table>
-        </div>
+        <div class="settings-server-list" id="settings-target-list"></div>
 
         <div class="settings-divider"></div>
 
-        <!-- Section 2: Telegram Bot Setup Wizard + Alert Uji -->
+        <!-- Section 2: Multi-account Telegram Bot Setup Wizard + Alert Uji -->
         <div class="settings-section-head">
           <h3 class="form-title">[ NOTIFIKASI TELEGRAM ]</h3>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-test-alert">
@@ -223,6 +212,7 @@
         </div>
 
         <div class="tg-status-box" id="tg-status-box">Memeriksa status Telegram…</div>
+        <div class="tg-recipients-list" id="tg-recipients-list"></div>
 
         <div class="target-form tg-wizard">
           <label class="field">

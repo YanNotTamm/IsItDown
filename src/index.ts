@@ -125,13 +125,15 @@ export async function runMonitorCycle(
   let outboxRemaining = pendingOutbox.length;
 
   for (const item of pendingOutbox) {
-    if (!tgConfig.botToken || !tgConfig.chatId) {
+    if (!tgConfig.botToken || tgConfig.recipients.length === 0) {
       // Telegram not configured yet; leave queued until secrets exist.
       break;
     }
 
     try {
-      await sendTelegramMessage(tgConfig.botToken, tgConfig.chatId, item.message, fetchFn);
+      for (const recipient of tgConfig.recipients) {
+        await sendTelegramMessage(tgConfig.botToken, recipient.chatId, item.message, fetchFn);
+      }
       await deleteOutboxItem(env.DB, item.id);
       outboxSent++;
       outboxRemaining--;

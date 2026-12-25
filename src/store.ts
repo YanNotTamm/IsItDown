@@ -174,59 +174,109 @@ export async function removeTarget(
   ]);
 }
 
+export interface TelegramRecipient {
+  chatId: string;
+  accountName: string;
+}
+
 export interface TelegramConfig {
   botToken: string;
   chatId: string;
   accountName?: string;
+  recipients: TelegramRecipient[];
   source: "db" | "env" | "none";
+}
+
+function parseRecipients(rawJson: string | undefined): TelegramRecipient[] {
+  if (!rawJson) return [];
+  try {
+    const parsed = JSON.parse(rawJson);
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const list: TelegramRecipient[] = [];
+    for (const item of parsed) {
+      const chatId = typeof item?.chatId === "string" ? item.chatId.trim() : "";
+      const accountName =
+        typeof item?.accountName === "string" && item.accountName.trim()
+          ? item.accountName.trim()
+          : chatId;
+      if (!chatId || seen.has(chatId)) continue;
+      seen.add(chatId);
+      list.push({ chatId, accountName });
+    }
+    return list;
+  } catch {
+    return [];
+  }
 }
 
 export async function getTelegramConfig(
   db: D1Database,
   env: Env,
 ): Promise<TelegramConfig> {
+  let dbToken = "";
+  let recipients: TelegramRecipient[] = [];
+
   try {
     const { results } = await db
       .prepare(
-        `SELECT key, value FROM settings WHERE key IN ('tg_bot_token', 'tg_chat_id', 'tg_account_name')`,
+        `SELECT key, value FROM settings WHERE key IN ('tg_bot_token', 'tg_chat_id', 'tg_account_name', 'tg_recipients')`,
       )
       .all<{ key: string; value: string }>();
 
     const map = new Map((results ?? []).map((r) => [r.key, r.value]));
-    const dbToken = map.get("tg_bot_token")?.trim();
-    const dbChatId = map.get("tg_chat_id")?.trim();
-    const dbAccountName = map.get("tg_account_name")?.trim();
+    dbToken = map.get("tg_bot_token")?.trim() ?? "";
+    recipients = parseRecipients(map.get("tg_recipients"));
 
-    if (dbToken && dbChatId) {
-      return {
-        botToken: dbToken,
-        chatId: dbChatId,
-        accountName: dbAccountName || undefined,
-        source: "db",
-      };
+    // Backward compat: migrate legacy single tg_chat_id row
+    if (recipients.length === 0) {
+      const legacyChatId = map.get("tg_chat_id")?.trim() ?? "";
+      const legacyName = map.get("tg_account_name")?.trim() || legacyChatId;
+      if (legacyChatId) {
+        recipients = [{ chatId: legacyChatId, accountName: legacyName }];
+      }
     }
   } catch {
     // Fallback to env secrets if settings table has not been migrated yet.
   }
 
-  if (env.TG_BOT_TOKEN && env.TG_CHAT_ID) {
+  const effectiveToken = dbToken || env.TG_BOT_TOKEN || "";
+
+  if (recipients.length === 0 && env.TG_CHAT_ID) {
+    recipients = [{ chatId: env.TG_CHAT_ID, accountName: `Chat ${env.TG_CHAT_ID}` }];
+  }
+
+  if (effectiveToken && recipients.length > 0) {
     return {
-      botToken: env.TG_BOT_TOKEN,
-      chatId: env.TG_CHAT_ID,
-      source: "env",
+      botToken: effectiveToken,
+      chatId: recipients[0].chatId,
+      accountName: recipients[0].accountName,
+      recipients,
+      source: dbToken ? "db" : "env",
     };
   }
 
-  return { botToken: "", chatId: "", source: "none" };
+  return {
+    botToken: effectiveToken,
+    chatId: "",
+    recipients,
+    source: "none",
+  };
 }
 
-export async function saveTelegramConfig(
+export async function addTelegramRecipient(
   db: D1Database,
   botToken: string,
-  chatId: string,
-  accountName: string,
+  recipient: TelegramRecipient,
+  existing: TelegramRecipient[],
   nowMs: number,
-): Promise<void> {
+): Promise<TelegramRecipient[]> {
+  const next = existing.filter((r) => r.chatId !== recipient.chatId);
+  next.push({
+    chatId: recipient.chatId.trim(),
+    accountName: recipient.accountName.trim() || recipient.chatId.trim(),
+  });
+
   await db.batch([
     db
       .prepare(
@@ -236,17 +286,34 @@ export async function saveTelegramConfig(
       .bind(botToken, nowMs),
     db
       .prepare(
-        `INSERT INTO settings (key, value, updated_at) VALUES ('tg_chat_id', ?, ?)
+        `INSERT INTO settings (key, value, updated_at) VALUES ('tg_recipients', ?, ?)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
       )
-      .bind(chatId, nowMs),
+      .bind(JSON.stringify(next), nowMs),
+  ]);
+
+  return next;
+}
+
+export async function removeTelegramRecipient(
+  db: D1Database,
+  chatId: string,
+  existing: TelegramRecipient[],
+  nowMs: number,
+): Promise<TelegramRecipient[]> {
+  const next = existing.filter((r) => r.chatId !== chatId);
+  await db.batch([
     db
       .prepare(
-        `INSERT INTO settings (key, value, updated_at) VALUES ('tg_account_name', ?, ?)
+        `INSERT INTO settings (key, value, updated_at) VALUES ('tg_recipients', ?, ?)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
       )
-      .bind(accountName, nowMs),
+      .bind(JSON.stringify(next), nowMs),
+    db.prepare(`DELETE FROM settings WHERE key IN ('tg_chat_id', 'tg_account_name') AND ? = ''`).bind(
+      next.length > 0 ? "keep" : "",
+    ),
   ]);
+  return next;
 }
 
 function chunkRows<T>(rows: T[], paramsPerRow: number): T[][] {

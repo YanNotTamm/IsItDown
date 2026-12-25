@@ -59,6 +59,7 @@
   const inputNewKeyword = document.getElementById("new-keyword");
   const inputNewEnabled = document.getElementById("new-enabled");
   const elTgStatusBox = document.getElementById("tg-status-box");
+  const elTgRecipientsList = document.getElementById("tg-recipients-list");
   const inputTgToken = document.getElementById("tg-token-input");
   const btnTgDetect = document.getElementById("btn-tg-detect");
   const elTgError = document.getElementById("tg-error");
@@ -947,43 +948,41 @@
   function renderSettingsTargets(targets) {
     clearNode(elSettingsList);
     if (!targets || targets.length === 0) {
-      const tr = makeEl("tr");
-      const td = makeEl("td", "muted", dict.noTargets || "Belum ada target.");
-      td.colSpan = 3;
-      tr.appendChild(td);
-      elSettingsList.appendChild(tr);
+      const empty = makeEl("div", "srv-row");
+      empty.appendChild(makeEl("p", "muted", dict.noTargets || "Belum ada target."));
+      elSettingsList.appendChild(empty);
       return;
     }
 
     for (const t of targets) {
-      const tr = makeEl("tr");
+      const row = makeEl("div", "srv-row");
 
-      const tdName = makeEl("td");
-      tdName.setAttribute("data-label", dict.thTarget || "Target");
-      tdName.appendChild(makeEl("div", "detail-stat-val", t.name));
-      tdName.appendChild(
+      const main = makeEl("div", "srv-row-main");
+      const head = makeEl("div", "srv-row-head");
+      const nameEl = makeEl("span", "srv-row-name", t.name);
+      nameEl.title = t.name;
+      head.appendChild(nameEl);
+      head.appendChild(
         makeEl(
           "span",
           t.enabled ? "badge badge-up" : "badge badge-unknown",
           t.enabled ? "AKTIF" : (dict.statusDisabled || "NONAKTIF"),
         ),
       );
+      main.appendChild(head);
 
-      const tdUrl = makeEl("td", "settings-row-url", t.url);
-      tdUrl.setAttribute("data-label", "URL");
+      const urlEl = makeEl("div", "srv-row-url", t.url);
+      urlEl.title = t.url;
+      main.appendChild(urlEl);
 
-      const tdActions = makeEl("td", "col-actions");
-      tdActions.setAttribute("data-label", "Aksi");
-      const group = makeEl("div", "settings-row-actions");
+      const actions = makeEl("div", "srv-row-actions");
 
-      const btnEdit = makeEl("button", "btn btn-secondary btn-sm");
+      const btnEdit = makeEl("button", "btn btn-secondary btn-sm", "EDIT");
       btnEdit.type = "button";
-      btnEdit.textContent = "EDIT";
       btnEdit.addEventListener("click", () => openTargetEditor(t));
 
-      const btnDel = makeEl("button", "btn btn-danger btn-sm");
+      const btnDel = makeEl("button", "btn btn-danger btn-sm", dict.btnDelete || "HAPUS");
       btnDel.type = "button";
-      btnDel.textContent = dict.btnDelete || "HAPUS";
       btnDel.addEventListener("click", async () => {
         const ok = await confirmDelete(t.name);
         if (!ok) return;
@@ -1010,14 +1009,51 @@
         }
       });
 
-      group.appendChild(btnEdit);
-      group.appendChild(btnDel);
-      tdActions.appendChild(group);
+      actions.appendChild(btnEdit);
+      actions.appendChild(btnDel);
 
-      tr.appendChild(tdName);
-      tr.appendChild(tdUrl);
-      tr.appendChild(tdActions);
-      elSettingsList.appendChild(tr);
+      row.appendChild(main);
+      row.appendChild(actions);
+      elSettingsList.appendChild(row);
+    }
+  }
+
+  function renderTelegramRecipients(recipients) {
+    clearNode(elTgRecipientsList);
+    if (!recipients || recipients.length === 0) {
+      return;
+    }
+    for (const r of recipients) {
+      const row = makeEl("div", "tg-recipient-row");
+      const meta = makeEl("div", "tg-recipient-meta");
+      meta.appendChild(makeEl("div", "tg-recipient-name", r.accountName || r.chatId));
+      meta.appendChild(makeEl("div", "tg-recipient-id", "Chat ID: " + r.chatId));
+
+      const btnDel = makeEl("button", "btn btn-danger btn-sm", dict.btnDelete || "HAPUS");
+      btnDel.type = "button";
+      btnDel.addEventListener("click", async () => {
+        btnDel.disabled = true;
+        try {
+          const res = await fetch(
+            "/api/telegram/recipients/" + encodeURIComponent(r.chatId),
+            { method: "DELETE" },
+          );
+          if (!res.ok) {
+            showFeedback("Gagal menghapus akun Telegram.", true);
+            btnDel.disabled = false;
+            return;
+          }
+          await loadTelegramStatus();
+          showFeedback("Akun Telegram '" + (r.accountName || r.chatId) + "' dilepas.");
+        } catch {
+          showFeedback("Gagal menghapus akun Telegram.", true);
+          btnDel.disabled = false;
+        }
+      });
+
+      row.appendChild(meta);
+      row.appendChild(btnDel);
+      elTgRecipientsList.appendChild(row);
     }
   }
 
@@ -1030,14 +1066,15 @@
         return;
       }
       const data = await res.json();
-      if (data.configured) {
-        const label = data.accountName
-          ? data.accountName + " (ID: " + data.chatId + ")"
-          : "Chat ID: " + data.chatId;
-        elTgStatusBox.textContent = "TERHUBUNG — " + label;
+      const recipients = data.recipients || [];
+      renderTelegramRecipients(recipients);
+      if (data.configured && recipients.length > 0) {
+        elTgStatusBox.textContent =
+          "TERHUBUNG — " + recipients.length + " akun Telegram aktif menerima notifikasi.";
         elTgStatusBox.classList.add("is-ok");
       } else {
-        elTgStatusBox.textContent = "Belum terkonfigurasi. Ikuti langkah di bawah untuk menghubungkan bot.";
+        elTgStatusBox.textContent =
+          "Belum terkonfigurasi. Masukkan Bot Token, kirim /start ke bot, lalu klik Deteksi.";
         elTgStatusBox.classList.remove("is-ok");
       }
     } catch {
@@ -1155,9 +1192,13 @@
       const candidates = data.candidates || [];
       if (candidates.length === 0) {
         elTgError.textContent =
-          "Belum ada pesan masuk ke @" +
-          (data.botUsername || "bot") +
-          ". Kirim /start dulu di Telegram, lalu klik Deteksi lagi.";
+          data.alreadyConnectedCount > 0
+            ? "Tidak ada akun Telegram baru. Semua akun yang terdeteksi sudah terhubung. Minta akun lain mengirim /start ke @" +
+              (data.botUsername || "bot") +
+              " lalu klik Deteksi lagi."
+            : "Belum ada pesan masuk ke @" +
+              (data.botUsername || "bot") +
+              ". Kirim /start dulu di Telegram, lalu klik Deteksi lagi.";
         elTgError.classList.remove("hidden");
         return;
       }

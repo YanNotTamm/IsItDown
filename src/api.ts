@@ -6,14 +6,15 @@ import {
 } from "./config";
 import { formatTestMessage, sendTelegramMessage } from "./notify";
 import {
+  addTelegramRecipient,
   getRecentIncidents,
   getStatusData,
   getTargetHistory24h,
   getTelegramConfig,
   loadTargets,
   removeTarget,
+  removeTelegramRecipient,
   saveTarget,
-  saveTelegramConfig,
 } from "./store";
 
 export interface ApiOptions {
@@ -270,10 +271,10 @@ export async function handleApiRequest(
     }
     const tg = await getTelegramConfig(env.DB, env);
     return jsonResponse({
-      configured: Boolean(tg.botToken && tg.chatId),
+      configured: Boolean(tg.botToken && tg.recipients.length > 0),
+      hasBotToken: Boolean(tg.botToken),
       source: tg.source,
-      chatId: tg.chatId || null,
-      accountName: tg.accountName || null,
+      recipients: tg.recipients,
     });
   }
 
@@ -295,6 +296,8 @@ export async function handleApiRequest(
       return jsonResponse({ error: "Bot token wajib diisi." }, 400);
     }
 
+    const connectedIds = new Set(existing.recipients.map((r) => r.chatId));
+
     try {
       const meRes = await fetchFn(`https://api.telegram.org/bot${token}/getMe`);
       const meData = (await meRes.json().catch(() => null)) as {
@@ -305,13 +308,11 @@ export async function handleApiRequest(
         return jsonResponse({ error: "Bot token tidak valid atau ditolak Telegram." }, 400);
       }
 
-      const updRes = await fetchFn(`https://api.telegram.org/bot${token}/getUpdates?limit=20`);
+      const updRes = await fetchFn(`https://api.telegram.org/bot${token}/getUpdates?limit=30`);
       const updData = (await updRes.json().catch(() => null)) as {
         ok?: boolean;
         result?: Array<{
           message?: {
-            text?: string;
-            date?: number;
             chat?: {
               id?: number;
               type?: string;
@@ -335,6 +336,7 @@ export async function handleApiRequest(
         username: string | null;
         type: string;
       }> = [];
+      let alreadyConnectedCount = 0;
 
       const updates = [...(updData.result ?? [])].reverse();
       for (const u of updates) {
@@ -343,6 +345,10 @@ export async function handleApiRequest(
         const idStr = String(chat.id);
         if (seen.has(idStr)) continue;
         seen.add(idStr);
+        if (connectedIds.has(idStr)) {
+          alreadyConnectedCount++;
+          continue;
+        }
         const fullName = [chat.first_name, chat.last_name].filter(Boolean).join(" ").trim();
         candidates.push({
           chatId: idStr,
@@ -356,6 +362,7 @@ export async function handleApiRequest(
         botUsername: meData.result?.username || null,
         botName: meData.result?.first_name || "Telegram Bot",
         candidates,
+        alreadyConnectedCount,
       });
     } catch {
       return jsonResponse({ error: "Gagal menghubungi server Telegram." }, 502);
@@ -388,7 +395,13 @@ export async function handleApiRequest(
       return jsonResponse({ error: "Bot token dan Chat ID wajib tersedia." }, 400);
     }
 
-    await saveTelegramConfig(env.DB, token, chatId, accountName || chatId, nowMs);
+    const recipients = await addTelegramRecipient(
+      env.DB,
+      token,
+      { chatId, accountName: accountName || chatId },
+      existing.recipients,
+      nowMs,
+    );
 
     let testSent = false;
     try {
@@ -400,10 +413,29 @@ export async function handleApiRequest(
 
     return jsonResponse({
       ok: true,
-      chatId,
-      accountName: accountName || chatId,
+      recipients,
       testSent,
     });
+  }
+
+  if (path.startsWith("/api/telegram/recipients/")) {
+    if (method !== "DELETE") {
+      return jsonResponse({ error: "Method not allowed" }, 405);
+    }
+    const chatId = decodeURIComponent(
+      path.slice("/api/telegram/recipients/".length),
+    ).trim();
+    if (!chatId) {
+      return jsonResponse({ error: "Missing chatId" }, 400);
+    }
+    const existing = await getTelegramConfig(env.DB, env);
+    const recipients = await removeTelegramRecipient(
+      env.DB,
+      chatId,
+      existing.recipients,
+      nowMs,
+    );
+    return jsonResponse({ ok: true, recipients });
   }
 
   if (path === "/api/test-alert") {
@@ -411,23 +443,30 @@ export async function handleApiRequest(
       return jsonResponse({ error: "Method not allowed" }, 405);
     }
     const tg = await getTelegramConfig(env.DB, env);
-    if (!tg.botToken || !tg.chatId) {
+    if (!tg.botToken || tg.recipients.length === 0) {
       return jsonResponse(
         { error: "Telegram secrets (TG_BOT_TOKEN / TG_CHAT_ID) are not configured" },
         503,
       );
     }
-    try {
-      await sendTelegramMessage(
-        tg.botToken,
-        tg.chatId,
-        formatTestMessage(nowMs),
-        fetchFn,
-      );
-      return jsonResponse({ ok: true, sentAt: nowMs });
-    } catch {
+    let sentCount = 0;
+    for (const r of tg.recipients) {
+      try {
+        await sendTelegramMessage(
+          tg.botToken,
+          r.chatId,
+          formatTestMessage(nowMs),
+          fetchFn,
+        );
+        sentCount++;
+      } catch {
+        // Continue sending to other recipients
+      }
+    }
+    if (sentCount === 0) {
       return jsonResponse({ error: "Failed to send Telegram test alert" }, 502);
     }
+    return jsonResponse({ ok: true, sentCount, total: tg.recipients.length, sentAt: nowMs });
   }
 
   return jsonResponse({ error: "Not found" }, 404);
