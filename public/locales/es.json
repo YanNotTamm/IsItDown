@@ -92,5 +92,24 @@
     "521": "servidor web caído",
     "522": "tiempo de espera desde Cloudflare",
     "530": "origen/túnel de Cloudflare caído o error DNS"
-  }
+  },
+  "btnEdit": "EDITAR",
+  "statusActive": "ACTIVO",
+  "timeZoneLabel": "HORA WIB (UTC+7)",
+  "timeZoneShort": "HORA WIB",
+  "confirmMeta": "[!] CONFIRMACIÓN",
+  "tgTitle": "[ NOTIFICACIONES TELEGRAM ]",
+  "tgConnected": "CONECTADO — {count} cuenta(s) de Telegram reciben alertas.",
+  "tgNotConfigured": "Sin configurar. Introduce el token, envía /start al bot y pulsa Detectar.",
+  "tgStep1Label": "1. Token del bot (de @BotFather)",
+  "tgTokenPlaceholder": "123456789:ABCdef... (vacío para reusar el guardado)",
+  "tgStep2Help": "2. Abre tu bot en Telegram, envía /start y pulsa el botón de detección.",
+  "tgBtnDetect": "DETECTAR CUENTA TELEGRAM",
+  "tgBtnDetectBusy": "DETECTANDO…",
+  "tgBtnConfirmSave": "SÍ, CONFIRMAR Y GUARDAR",
+  "tgConfirmPrompt": "¿Confirmas que la cuenta \"{label}\" (ID: {id}) recibirá alertas de @{bot}?",
+  "tgNoNewAccounts": "No se encontraron cuentas nuevas. Todas ya están conectadas.",
+  "tgNoMessages": "No hay mensajes para @{bot}. Envía /start en Telegram primero.",
+  "tgRemovedOk": "Cuenta de Telegram \"{label}\" desconectada.",
+  "tgSavedOk": "Cuenta de Telegram \"{label}\" guardada."
 }

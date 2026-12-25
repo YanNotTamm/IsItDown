@@ -99,10 +99,17 @@ test/             # Vitest unit & integration tests (44 tests)
   npx wrangler login
   ```
 
-### 2. Create a Telegram Bot & Get Chat ID
-1. Open Telegram, message **@BotFather**, send `/newbot`, and copy your **Bot Token** (`TG_BOT_TOKEN`).
-2. Send any message (e.g. `/start`) to your new bot.
-3. Visit `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates` and copy `"chat": {"id": ...}` as `TG_CHAT_ID`.
+### 2. Connect Telegram Bot (Easy In-Dashboard Wizard — Multi-Account!)
+1. Open Telegram, message **@BotFather**, send `/newbot`, and copy your **Bot Token**.
+2. *(After deploying)* Open **Is-It-Down? → `[=] Settings` → `[ TELEGRAM NOTIFICATIONS ]`**:
+   - Paste your **Bot Token** (stored securely in D1 `settings`, never echoed back to the browser).
+   - Send `/start` to your new bot in Telegram.
+   - Click **Detect Telegram Account** — already-connected accounts are automatically filtered out.
+   - Confirm the detected account name & Chat ID, then click **Yes, Confirm & Save**.
+   - Repeat for additional family/team accounts or group chats (multi-account supported!).
+   - Click **`[!] TEST ALERT`** right inside Settings to verify delivery.
+
+*(Prefer CLI secrets? You can still use `npx wrangler secret put TG_BOT_TOKEN` and `npx wrangler secret put TG_CHAT_ID` as a fallback.)*
 
 ### 3. Create D1 Database & Apply Migrations
 ```bash
@@ -110,7 +117,7 @@ npx wrangler d1 create down-monitor-db
 ```
 Replace `database_id` in `wrangler.jsonc` with the ID returned by Wrangler (keep `"binding": "DB"`).
 
-Apply migrations:
+Apply all migrations (`0001_init.sql`, `0002_targets.sql`, `0003_settings.sql`):
 ```bash
 npx wrangler d1 migrations apply down-monitor-db --remote
 ```

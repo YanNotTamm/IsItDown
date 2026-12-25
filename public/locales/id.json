@@ -101,5 +101,24 @@
     "525": "SSL handshake gagal",
     "526": "sertifikat SSL tidak valid",
     "530": "origin/tunnel Cloudflare mati atau DNS origin bermasalah"
-  }
+  },
+  "btnEdit": "EDIT",
+  "statusActive": "AKTIF",
+  "timeZoneLabel": "WAKTU WIB (UTC+7)",
+  "timeZoneShort": "WAKTU WIB",
+  "confirmMeta": "[!] KONFIRMASI",
+  "tgTitle": "[ NOTIFIKASI TELEGRAM ]",
+  "tgConnected": "TERHUBUNG — {count} akun Telegram aktif menerima notifikasi.",
+  "tgNotConfigured": "Belum terkonfigurasi. Masukkan Bot Token, kirim /start ke bot, lalu klik Deteksi.",
+  "tgStep1Label": "1. Bot Token (dari @BotFather)",
+  "tgTokenPlaceholder": "123456789:ABCdef... (kosongkan jika pakai token tersimpan)",
+  "tgStep2Help": "2. Buka bot Anda di Telegram, kirim /start, lalu klik tombol deteksi di bawah.",
+  "tgBtnDetect": "DETEKSI AKUN TELEGRAM",
+  "tgBtnDetectBusy": "MENDETEKSI…",
+  "tgBtnConfirmSave": "YA, KONFIRMASI & SIMPAN",
+  "tgConfirmPrompt": "Apakah benar akun Telegram \"{label}\" (ID: {id}) ini yang akan menerima notifikasi dari @{bot}?",
+  "tgNoNewAccounts": "Tidak ada akun baru. Semua akun yang terdeteksi sudah terhubung. Minta akun lain mengirim /start ke @{bot} lalu klik Deteksi lagi.",
+  "tgNoMessages": "Belum ada pesan masuk ke @{bot}. Kirim /start dulu di Telegram, lalu klik Deteksi lagi.",
+  "tgRemovedOk": "Akun Telegram \"{label}\" dilepas.",
+  "tgSavedOk": "Akun Telegram \"{label}\" berhasil disimpan."
 }

@@ -92,5 +92,24 @@
     "521": "веб-сервер выключен",
     "522": "таймаут соединения Cloudflare",
     "530": "туннель/источник Cloudflare недоступен или ошибка DNS"
-  }
+  },
+  "btnEdit": "ИЗМ.",
+  "statusActive": "АКТИВЕН",
+  "timeZoneLabel": "ВРЕМЯ WIB (UTC+7)",
+  "timeZoneShort": "ВРЕМЯ WIB",
+  "confirmMeta": "[!] ПОДТВЕРЖДЕНИЕ",
+  "tgTitle": "[ УВЕДОМЛЕНИЯ TELEGRAM ]",
+  "tgConnected": "ПОДКЛЮЧЕНО — {count} акк. Telegram получают уведомления.",
+  "tgNotConfigured": "Не настроено. Введите токен бота, отправьте /start и нажмите «Найти».",
+  "tgStep1Label": "1. Токен бота (от @BotFather)",
+  "tgTokenPlaceholder": "123456789:ABCdef... (оставьте пустым для сохранённого)",
+  "tgStep2Help": "2. Откройте бота в Telegram, отправьте /start и нажмите кнопку ниже.",
+  "tgBtnDetect": "НАЙТИ АККАУНТ TELEGRAM",
+  "tgBtnDetectBusy": "ПОИСК…",
+  "tgBtnConfirmSave": "ДА, ПОДТВЕРДИТЬ И СОХРАНИТЬ",
+  "tgConfirmPrompt": "Подтвердить, что аккаунт «{label}» (ID: {id}) будет получать уведомления от @{bot}?",
+  "tgNoNewAccounts": "Новых аккаунтов не найдено. Все найденные аккаунты уже подключены.",
+  "tgNoMessages": "Нет сообщений для @{bot}. Сначала отправьте /start в Telegram.",
+  "tgRemovedOk": "Аккаунт Telegram «{label}» отключён.",
+  "tgSavedOk": "Аккаунт Telegram «{label}» сохранён."
 }

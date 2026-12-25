@@ -92,5 +92,24 @@
     "521": "pelayan asal mati / menolak sambungan",
     "522": "sambungan Cloudflare ke pelayan tamat masa",
     "530": "origin/tunnel Cloudflare mati atau DNS bermasalah"
-  }
+  },
+  "btnEdit": "EDIT",
+  "statusActive": "AKTIF",
+  "timeZoneLabel": "MASA WIB (UTC+7)",
+  "timeZoneShort": "MASA WIB",
+  "confirmMeta": "[!] PENGESAHAN",
+  "tgTitle": "[ NOTIFIKASI TELEGRAM ]",
+  "tgConnected": "DISAMBUNGKAN — {count} akaun Telegram aktif menerima notifikasi.",
+  "tgNotConfigured": "Belum dikonfigurasi. Masukkan Bot Token, hantar /start ke bot, kemudian klik Kesan.",
+  "tgStep1Label": "1. Bot Token (daripada @BotFather)",
+  "tgTokenPlaceholder": "123456789:ABCdef... (kosongkan jika guna token tersimpan)",
+  "tgStep2Help": "2. Buka bot anda di Telegram, hantar /start, kemudian tekan butang kesan di bawah.",
+  "tgBtnDetect": "KESAN AKAUN TELEGRAM",
+  "tgBtnDetectBusy": "MENGESAN…",
+  "tgBtnConfirmSave": "YA, SAHKAN & SIMPAN",
+  "tgConfirmPrompt": "Adakah benar akaun Telegram \"{label}\" (ID: {id}) ini akan menerima notifikasi daripada @{bot}?",
+  "tgNoNewAccounts": "Tiada akaun baharu. Semua akaun yang dikesan sudah disambungkan.",
+  "tgNoMessages": "Tiada mesej masuk ke @{bot}. Hantar /start dahulu di Telegram.",
+  "tgRemovedOk": "Akaun Telegram \"{label}\" ditanggalkan.",
+  "tgSavedOk": "Akaun Telegram \"{label}\" berjaya disimpan."
 }

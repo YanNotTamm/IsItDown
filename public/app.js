@@ -177,6 +177,7 @@
       }
       if (elSettingsDialog.open) {
         renderSettingsTargets(currentTargets);
+        loadTelegramStatus();
       }
     } catch {
       // Keep previous dictionary on failure
@@ -966,7 +967,7 @@
         makeEl(
           "span",
           t.enabled ? "badge badge-up" : "badge badge-unknown",
-          t.enabled ? "AKTIF" : (dict.statusDisabled || "NONAKTIF"),
+          t.enabled ? (dict.statusActive || "AKTIF") : (dict.statusDisabled || "NONAKTIF"),
         ),
       );
       main.appendChild(head);
@@ -977,7 +978,7 @@
 
       const actions = makeEl("div", "srv-row-actions");
 
-      const btnEdit = makeEl("button", "btn btn-secondary btn-sm", "EDIT");
+      const btnEdit = makeEl("button", "btn btn-secondary btn-sm", dict.btnEdit || "EDIT");
       btnEdit.type = "button";
       btnEdit.addEventListener("click", () => openTargetEditor(t));
 
@@ -1044,7 +1045,7 @@
             return;
           }
           await loadTelegramStatus();
-          showFeedback("Akun Telegram '" + (r.accountName || r.chatId) + "' dilepas.");
+          showFeedback(t("tgRemovedOk", { label: r.accountName || r.chatId }));
         } catch {
           showFeedback("Gagal menghapus akun Telegram.", true);
           btnDel.disabled = false;
@@ -1069,11 +1070,11 @@
       const recipients = data.recipients || [];
       renderTelegramRecipients(recipients);
       if (data.configured && recipients.length > 0) {
-        elTgStatusBox.textContent =
-          "TERHUBUNG — " + recipients.length + " akun Telegram aktif menerima notifikasi.";
+        elTgStatusBox.textContent = t("tgConnected", { count: recipients.length });
         elTgStatusBox.classList.add("is-ok");
       } else {
         elTgStatusBox.textContent =
+          dict.tgNotConfigured ||
           "Belum terkonfigurasi. Masukkan Bot Token, kirim /start ke bot, lalu klik Deteksi.";
         elTgStatusBox.classList.remove("is-ok");
       }
@@ -1175,7 +1176,12 @@
     clearNode(elTgCandidates);
 
     const token = inputTgToken.value.trim();
-    setButtonBusy(btnTgDetect, true, "MENDETEKSI…", "DETEKSI AKUN TELEGRAM");
+    setButtonBusy(
+      btnTgDetect,
+      true,
+      dict.tgBtnDetectBusy || "MENDETEKSI…",
+      dict.tgBtnDetect || "DETEKSI AKUN TELEGRAM",
+    );
     try {
       const res = await fetch("/api/telegram/detect", {
         method: "POST",
@@ -1184,7 +1190,7 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        elTgError.textContent = data.error || "Gagal mendeteksi akun Telegram.";
+        elTgError.textContent = data.error || dict.errGeneric || "Gagal mendeteksi akun Telegram.";
         elTgError.classList.remove("hidden");
         return;
       }
@@ -1193,12 +1199,8 @@
       if (candidates.length === 0) {
         elTgError.textContent =
           data.alreadyConnectedCount > 0
-            ? "Tidak ada akun Telegram baru. Semua akun yang terdeteksi sudah terhubung. Minta akun lain mengirim /start ke @" +
-              (data.botUsername || "bot") +
-              " lalu klik Deteksi lagi."
-            : "Belum ada pesan masuk ke @" +
-              (data.botUsername || "bot") +
-              ". Kirim /start dulu di Telegram, lalu klik Deteksi lagi.";
+            ? t("tgNoNewAccounts", { bot: data.botUsername || "bot" })
+            : t("tgNoMessages", { bot: data.botUsername || "bot" });
         elTgError.classList.remove("hidden");
         return;
       }
@@ -1210,17 +1212,19 @@
           makeEl(
             "div",
             "tg-candidate-info",
-            "Apakah benar akun Telegram \"" +
-              displayLabel +
-              "\" (ID: " +
-              c.chatId +
-              ") ini yang akan menerima notifikasi dari @" +
-              (data.botUsername || "bot") +
-              "?",
+            t("tgConfirmPrompt", {
+              label: displayLabel,
+              id: c.chatId,
+              bot: data.botUsername || "bot",
+            }),
           ),
         );
         const actions = makeEl("div", "btn-group");
-        const btnConfirm = makeEl("button", "btn btn-primary btn-sm", "YA, KONFIRMASI & SIMPAN");
+        const btnConfirm = makeEl(
+          "button",
+          "btn btn-primary btn-sm",
+          dict.tgBtnConfirmSave || "YA, KONFIRMASI & SIMPAN",
+        );
         btnConfirm.type = "button";
         btnConfirm.addEventListener("click", async () => {
           btnConfirm.disabled = true;
@@ -1245,12 +1249,7 @@
             elTgCandidates.classList.add("hidden");
             clearNode(elTgCandidates);
             await loadTelegramStatus();
-            showFeedback(
-              "Akun Telegram '" +
-                displayLabel +
-                "' berhasil disimpan" +
-                (saveData.testSent ? " dan pesan konfirmasi sudah dikirim!" : "."),
-            );
+            showFeedback(t("tgSavedOk", { label: displayLabel }));
           } catch {
             elTgError.textContent = "Gagal menyimpan konfigurasi Telegram.";
             elTgError.classList.remove("hidden");
@@ -1258,7 +1257,7 @@
           }
         });
 
-        const btnDismiss = makeEl("button", "btn btn-secondary btn-sm", "BATAL");
+        const btnDismiss = makeEl("button", "btn btn-secondary btn-sm", dict.btnCancel || "BATAL");
         btnDismiss.type = "button";
         btnDismiss.addEventListener("click", () => {
           elTgCandidates.classList.add("hidden");
@@ -1275,7 +1274,12 @@
       elTgError.textContent = "Gagal terhubung ke server.";
       elTgError.classList.remove("hidden");
     } finally {
-      setButtonBusy(btnTgDetect, false, "MENDETEKSI…", "DETEKSI AKUN TELEGRAM");
+      setButtonBusy(
+        btnTgDetect,
+        false,
+        dict.tgBtnDetectBusy || "MENDETEKSI…",
+        dict.tgBtnDetect || "DETEKSI AKUN TELEGRAM",
+      );
     }
   });
 

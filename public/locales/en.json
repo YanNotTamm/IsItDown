@@ -92,5 +92,24 @@
     "521": "web server is down",
     "522": "connection timed out",
     "530": "Cloudflare origin/tunnel down or DNS error"
-  }
+  },
+  "btnEdit": "EDIT",
+  "statusActive": "ACTIVE",
+  "timeZoneLabel": "TIME WIB (UTC+7)",
+  "timeZoneShort": "TIME WIB",
+  "confirmMeta": "[!] CONFIRMATION",
+  "tgTitle": "[ TELEGRAM NOTIFICATIONS ]",
+  "tgConnected": "CONNECTED — {count} Telegram account(s) actively receiving alerts.",
+  "tgNotConfigured": "Not configured yet. Enter Bot Token, send /start to your bot, then click Detect.",
+  "tgStep1Label": "1. Bot Token (from @BotFather)",
+  "tgTokenPlaceholder": "123456789:ABCdef... (leave blank to reuse saved token)",
+  "tgStep2Help": "2. Open your bot in Telegram, send /start, then click the detect button below.",
+  "tgBtnDetect": "DETECT TELEGRAM ACCOUNT",
+  "tgBtnDetectBusy": "DETECTING…",
+  "tgBtnConfirmSave": "YES, CONFIRM & SAVE",
+  "tgConfirmPrompt": "Confirm that Telegram account \"{label}\" (ID: {id}) should receive alerts from @{bot}?",
+  "tgNoNewAccounts": "No new accounts found. All detected accounts are already connected.",
+  "tgNoMessages": "No messages found for @{bot}. Send /start in Telegram first.",
+  "tgRemovedOk": "Telegram account \"{label}\" disconnected.",
+  "tgSavedOk": "Telegram account \"{label}\" saved."
 }

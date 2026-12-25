@@ -92,5 +92,24 @@
     "521": "源站服务器离线或拒绝连接",
     "522": "Cloudflare 连接源站超时",
     "530": "Cloudflare 源站/隧道离线或 DNS 错误"
-  }
+  },
+  "btnEdit": "编辑",
+  "statusActive": "启用",
+  "timeZoneLabel": "时间 WIB (UTC+7)",
+  "timeZoneShort": "时间 WIB",
+  "confirmMeta": "[!] 确认",
+  "tgTitle": "[ TELEGRAM 通知 ]",
+  "tgConnected": "已连接 — {count} 个 Telegram 账号正在接收告警。",
+  "tgNotConfigured": "尚未配置。输入 Bot Token，向机器人发送 /start，然后点击检测。",
+  "tgStep1Label": "1. Bot Token（来自 @BotFather）",
+  "tgTokenPlaceholder": "123456789:ABCdef...（留空则使用已保存的 token）",
+  "tgStep2Help": "2. 在 Telegram 中打开机器人并发送 /start，然后点击下方检测按钮。",
+  "tgBtnDetect": "检测 TELEGRAM 账号",
+  "tgBtnDetectBusy": "检测中…",
+  "tgBtnConfirmSave": "确认并保存",
+  "tgConfirmPrompt": "确认让 Telegram 账号“{label}”（ID: {id}）接收 @{bot} 的告警通知吗？",
+  "tgNoNewAccounts": "未发现新账号。所有检测到的账号均已连接。",
+  "tgNoMessages": "@{bot} 暂无消息，请先在 Telegram 中发送 /start。",
+  "tgRemovedOk": "已断开 Telegram 账号“{label}”。",
+  "tgSavedOk": "已保存 Telegram 账号“{label}”。"
 }

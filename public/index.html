@@ -72,7 +72,7 @@
       <section class="section panel enter">
         <div class="section-bar">
           <h2 class="section-title" data-i18n="sectionIncidents">[ LOG INSIDEN // 50 TERAKHIR ]</h2>
-          <span class="micro-label">WAKTU WIB (UTC+7)</span>
+          <span class="micro-label" data-i18n="timeZoneLabel">WAKTU WIB (UTC+7)</span>
         </div>
         <div class="table-wrap" role="region" aria-label="Riwayat insiden" tabindex="0">
           <table class="table">
@@ -127,7 +127,7 @@
         <div class="detail-chart-block">
           <div class="section-bar">
             <h3 class="section-title" data-i18n="chartTitle">[ LATENCY 24 JAM ]</h3>
-            <span class="micro-label">WAKTU WIB</span>
+            <span class="micro-label" data-i18n="timeZoneShort">WAKTU WIB</span>
           </div>
           <div class="chart-wrap" id="chart-container">
             <p class="muted" data-i18n="loadingChart">MEMUAT GRAFIK…</p>
@@ -205,27 +205,27 @@
 
         <!-- Section 2: Multi-account Telegram Bot Setup Wizard + Alert Uji -->
         <div class="settings-section-head">
-          <h3 class="form-title">[ NOTIFIKASI TELEGRAM ]</h3>
+          <h3 class="form-title" data-i18n="tgTitle">[ NOTIFIKASI TELEGRAM ]</h3>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-test-alert">
             <span class="btn-label" data-i18n="btnTestAlert">[!] ALERT UJI</span>
           </button>
         </div>
 
-        <div class="tg-status-box" id="tg-status-box">Memeriksa status Telegram…</div>
+        <div class="tg-status-box" id="tg-status-box" data-i18n="tgNotConfigured">Belum terkonfigurasi.</div>
         <div class="tg-recipients-list" id="tg-recipients-list"></div>
 
         <div class="target-form tg-wizard">
           <label class="field">
-            <span class="meta-label">1. Bot Token (dari @BotFather)</span>
-            <input type="password" id="tg-token-input" placeholder="123456789:ABCdef... (kosongkan jika pakai token tersimpan)" autocomplete="off" />
+            <span class="meta-label" data-i18n="tgStep1Label">1. Bot Token (dari @BotFather)</span>
+            <input type="password" id="tg-token-input" data-i18n-placeholder="tgTokenPlaceholder" placeholder="123456789:ABCdef... (kosongkan jika pakai token tersimpan)" autocomplete="off" />
           </label>
-          <p class="tg-help">
-            2. Buka bot Anda di Telegram, klik <strong>Start</strong> / kirim <code>/start</code>, lalu tekan tombol deteksi di bawah.
+          <p class="tg-help" data-i18n="tgStep2Help">
+            2. Buka bot Anda di Telegram, kirim /start, lalu klik tombol deteksi di bawah.
           </p>
           <p class="form-error hidden" id="tg-error" role="alert"></p>
           <div class="form-actions">
             <button type="button" class="btn btn-primary" id="btn-tg-detect">
-              <span class="btn-label">DETEKSI AKUN TELEGRAM</span>
+              <span class="btn-label" data-i18n="tgBtnDetect">DETEKSI AKUN TELEGRAM</span>
             </button>
           </div>
           <div id="tg-candidates" class="tg-candidates hidden"></div>
@@ -236,7 +236,7 @@
     <!-- Modal: Konfirmasi Hapus -->
     <dialog class="modal modal-sm" id="confirm-dialog" aria-labelledby="confirm-title">
       <form method="dialog" class="modal-body">
-        <p class="micro-label">[!] KONFIRMASI</p>
+        <p class="micro-label" data-i18n="confirmMeta">[!] KONFIRMASI</p>
         <h2 class="modal-title" id="confirm-title" data-i18n="confirmTitle">Hapus server?</h2>
         <p class="dialog-text" id="confirm-text"></p>
         <div class="dialog-actions">

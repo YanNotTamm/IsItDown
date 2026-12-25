@@ -92,5 +92,24 @@
     "521": "الخادم متوقف أو يرفض الاتصال",
     "522": "انتهت مهلة الاتصال من Cloudflare",
     "530": "نفق/أصل Cloudflare متوقف أو خطأ DNS"
-  }
+  },
+  "btnEdit": "تعديل",
+  "statusActive": "نشط",
+  "timeZoneLabel": "التوقيت WIB (UTC+7)",
+  "timeZoneShort": "التوقيت WIB",
+  "confirmMeta": "[!] تأكيد",
+  "tgTitle": "[ إشعارات تيليجرام ]",
+  "tgConnected": "متصل — {count} حساب تيليجرام يستقبل التنبيهات.",
+  "tgNotConfigured": "غير مُعدّ بعد. أدخل رمز البوت وأرسل /start ثم اضغط اكتشاف.",
+  "tgStep1Label": "1. رمز البوت (من @BotFather)",
+  "tgTokenPlaceholder": "123456789:ABCdef... (اتركه فارغاً لاستخدام الرمز المحفوظ)",
+  "tgStep2Help": "2. افتح البوت في تيليجرام وأرسل /start ثم اضغط زر الاكتشاف أدناه.",
+  "tgBtnDetect": "اكتشاف حساب تيليجرام",
+  "tgBtnDetectBusy": "جارٍ الاكتشاف…",
+  "tgBtnConfirmSave": "نعم، تأكيد وحفظ",
+  "tgConfirmPrompt": "هل حساب تيليجرام \"{label}\" (ID: {id}) هو الحساب المطلوب لاستقبال تنبيهات @{bot}؟",
+  "tgNoNewAccounts": "لا توجد حسابات جديدة. جميع الحسابات المكتشفة متصلة بالفعل.",
+  "tgNoMessages": "لا توجد رسائل لـ @{bot}. أرسل /start أولاً في تيليجرام.",
+  "tgRemovedOk": "تم فصل حساب تيليجرام \"{label}\".",
+  "tgSavedOk": "تم حفظ حساب تيليجرام \"{label}\"."
 }

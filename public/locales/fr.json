@@ -92,5 +92,24 @@
     "521": "serveur web arrêté",
     "522": "délai dépassé depuis Cloudflare",
     "530": "tunnel/origine Cloudflare arrêté ou erreur DNS"
-  }
+  },
+  "btnEdit": "ÉDITER",
+  "statusActive": "ACTIF",
+  "timeZoneLabel": "HEURE WIB (UTC+7)",
+  "timeZoneShort": "HEURE WIB",
+  "confirmMeta": "[!] CONFIRMATION",
+  "tgTitle": "[ NOTIFICATIONS TELEGRAM ]",
+  "tgConnected": "CONNECTÉ — {count} compte(s) Telegram reçoivent les alertes.",
+  "tgNotConfigured": "Non configuré. Entrez le jeton du bot, envoyez /start puis cliquez sur Détecter.",
+  "tgStep1Label": "1. Jeton du bot (via @BotFather)",
+  "tgTokenPlaceholder": "123456789:ABCdef... (laisser vide pour réutiliser)",
+  "tgStep2Help": "2. Ouvrez votre bot sur Telegram, envoyez /start puis cliquez ci-dessous.",
+  "tgBtnDetect": "DÉTECTER COMPTE TELEGRAM",
+  "tgBtnDetectBusy": "DÉTECTION…",
+  "tgBtnConfirmSave": "OUI, CONFIRMER ET ENREGISTRER",
+  "tgConfirmPrompt": "Confirmer que le compte Telegram « {label} » (ID : {id}) recevra les alertes de @{bot} ?",
+  "tgNoNewAccounts": "Aucun nouveau compte trouvé. Tous les comptes détectés sont déjà connectés.",
+  "tgNoMessages": "Aucun message pour @{bot}. Envoyez d'abord /start sur Telegram.",
+  "tgRemovedOk": "Compte Telegram « {label} » déconnecté.",
+  "tgSavedOk": "Compte Telegram « {label} » enregistré."
 }
