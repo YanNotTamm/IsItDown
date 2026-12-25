@@ -873,6 +873,120 @@ html[dir="rtl"] .card-ping {
   background: var(--grid-line);
 }
 
+.settings-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+
+.settings-section-head .form-title {
+  margin: 0;
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: var(--s2) var(--s3);
+  font-size: 0.7rem;
+}
+
+.settings-form-drawer {
+  padding: var(--s4);
+  margin-bottom: var(--s4);
+  background: var(--surface-alt);
+  border: 1px solid var(--text);
+  animation: slide-in var(--dur-medium) var(--ease-enter) both;
+}
+
+.settings-table-wrap {
+  border: 1px solid var(--text);
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+.settings-table .col-actions {
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
+}
+
+.settings-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+.settings-row-url {
+  color: var(--muted);
+  font-size: 0.74rem;
+  word-break: break-all;
+}
+
+.tg-status-box {
+  padding: var(--s3);
+  margin-bottom: var(--s3);
+  border: 1px solid var(--grid-line);
+  background: var(--surface-alt);
+  font-size: 0.76rem;
+}
+
+.tg-status-box.is-ok {
+  border-color: var(--up);
+  background: var(--up-bg);
+  color: var(--up);
+  font-weight: 700;
+}
+
+.tg-help {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.tg-help code {
+  background: var(--surface-alt);
+  padding: 2px 6px;
+  border: 1px solid var(--grid-line);
+  color: var(--text);
+}
+
+.field input[type="password"] {
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--s2) var(--s3);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--grid-line);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.field input[type="password"]:focus {
+  outline: none;
+  border-color: var(--text);
+  background: var(--surface);
+}
+
+.tg-candidates {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.tg-candidate-card {
+  padding: var(--s3);
+  border: 1px solid var(--text);
+  background: var(--surface-alt);
+  display: grid;
+  gap: var(--s2);
+}
+
+.tg-candidate-info {
+  font-size: 0.78rem;
+}
+
 .settings-list {
   display: grid;
   gap: var(--s4);

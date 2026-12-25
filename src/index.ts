@@ -15,6 +15,7 @@ import {
   commitCycle,
   deleteOutboxItem,
   getPendingOutbox,
+  getTelegramConfig,
   loadTargets,
   loadTargetStates,
   type NewIncident,
@@ -119,17 +120,18 @@ export async function runMonitorCycle(
 
   // Step 4: Drain outbox oldest-first. Stop on first failure without deleting or pinging heartbeat.
   const pendingOutbox = await getPendingOutbox(env.DB);
+  const tgConfig = await getTelegramConfig(env.DB, env);
   let outboxSent = 0;
   let outboxRemaining = pendingOutbox.length;
 
   for (const item of pendingOutbox) {
-    if (!env.TG_BOT_TOKEN || !env.TG_CHAT_ID) {
+    if (!tgConfig.botToken || !tgConfig.chatId) {
       // Telegram not configured yet; leave queued until secrets exist.
       break;
     }
 
     try {
-      await sendTelegramMessage(env.TG_BOT_TOKEN, env.TG_CHAT_ID, item.message, fetchFn);
+      await sendTelegramMessage(tgConfig.botToken, tgConfig.chatId, item.message, fetchFn);
       await deleteOutboxItem(env.DB, item.id);
       outboxSent++;
       outboxRemaining--;

@@ -9,9 +9,11 @@ import {
   getRecentIncidents,
   getStatusData,
   getTargetHistory24h,
+  getTelegramConfig,
   loadTargets,
   removeTarget,
   saveTarget,
+  saveTelegramConfig,
 } from "./store";
 
 export interface ApiOptions {
@@ -262,11 +264,154 @@ export async function handleApiRequest(
     });
   }
 
+  if (path === "/api/telegram/status") {
+    if (method !== "GET") {
+      return jsonResponse({ error: "Method not allowed" }, 405);
+    }
+    const tg = await getTelegramConfig(env.DB, env);
+    return jsonResponse({
+      configured: Boolean(tg.botToken && tg.chatId),
+      source: tg.source,
+      chatId: tg.chatId || null,
+      accountName: tg.accountName || null,
+    });
+  }
+
+  if (path === "/api/telegram/detect") {
+    if (method !== "POST") {
+      return jsonResponse({ error: "Method not allowed" }, 405);
+    }
+    let body: { botToken?: unknown };
+    try {
+      body = (await request.json()) as { botToken?: unknown };
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body" }, 400);
+    }
+
+    const rawToken = typeof body.botToken === "string" ? body.botToken.trim() : "";
+    const existing = await getTelegramConfig(env.DB, env);
+    const token = rawToken || existing.botToken;
+    if (!token) {
+      return jsonResponse({ error: "Bot token wajib diisi." }, 400);
+    }
+
+    try {
+      const meRes = await fetchFn(`https://api.telegram.org/bot${token}/getMe`);
+      const meData = (await meRes.json().catch(() => null)) as {
+        ok?: boolean;
+        result?: { username?: string; first_name?: string };
+      } | null;
+      if (!meRes.ok || !meData?.ok) {
+        return jsonResponse({ error: "Bot token tidak valid atau ditolak Telegram." }, 400);
+      }
+
+      const updRes = await fetchFn(`https://api.telegram.org/bot${token}/getUpdates?limit=20`);
+      const updData = (await updRes.json().catch(() => null)) as {
+        ok?: boolean;
+        result?: Array<{
+          message?: {
+            text?: string;
+            date?: number;
+            chat?: {
+              id?: number;
+              type?: string;
+              title?: string;
+              username?: string;
+              first_name?: string;
+              last_name?: string;
+            };
+          };
+        }>;
+      } | null;
+
+      if (!updRes.ok || !updData?.ok) {
+        return jsonResponse({ error: "Gagal membaca pesan bot dari Telegram." }, 502);
+      }
+
+      const seen = new Set<string>();
+      const candidates: Array<{
+        chatId: string;
+        displayName: string;
+        username: string | null;
+        type: string;
+      }> = [];
+
+      const updates = [...(updData.result ?? [])].reverse();
+      for (const u of updates) {
+        const chat = u.message?.chat;
+        if (!chat || chat.id === undefined) continue;
+        const idStr = String(chat.id);
+        if (seen.has(idStr)) continue;
+        seen.add(idStr);
+        const fullName = [chat.first_name, chat.last_name].filter(Boolean).join(" ").trim();
+        candidates.push({
+          chatId: idStr,
+          displayName: chat.title || fullName || chat.username || `Chat ${idStr}`,
+          username: chat.username || null,
+          type: chat.type || "private",
+        });
+      }
+
+      return jsonResponse({
+        botUsername: meData.result?.username || null,
+        botName: meData.result?.first_name || "Telegram Bot",
+        candidates,
+      });
+    } catch {
+      return jsonResponse({ error: "Gagal menghubungi server Telegram." }, 502);
+    }
+  }
+
+  if (path === "/api/telegram/save") {
+    if (method !== "POST") {
+      return jsonResponse({ error: "Method not allowed" }, 405);
+    }
+    let body: { botToken?: unknown; chatId?: unknown; accountName?: unknown };
+    try {
+      body = (await request.json()) as {
+        botToken?: unknown;
+        chatId?: unknown;
+        accountName?: unknown;
+      };
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body" }, 400);
+    }
+
+    const rawToken = typeof body.botToken === "string" ? body.botToken.trim() : "";
+    const chatId = typeof body.chatId === "string" ? body.chatId.trim() : "";
+    const accountName = typeof body.accountName === "string" ? body.accountName.trim() : "";
+
+    const existing = await getTelegramConfig(env.DB, env);
+    const token = rawToken || existing.botToken;
+
+    if (!token || !chatId) {
+      return jsonResponse({ error: "Bot token dan Chat ID wajib tersedia." }, 400);
+    }
+
+    await saveTelegramConfig(env.DB, token, chatId, accountName || chatId, nowMs);
+
+    let testSent = false;
+    try {
+      await sendTelegramMessage(token, chatId, formatTestMessage(nowMs), fetchFn);
+      testSent = true;
+    } catch {
+      testSent = false;
+    }
+
+    return jsonResponse({
+      ok: true,
+      chatId,
+      accountName: accountName || chatId,
+      testSent,
+    });
+  }
+
   if (path === "/api/test-alert") {
     if (method !== "POST") {
       return jsonResponse({ error: "Method not allowed" }, 405);
     }
-    if (!env.TG_BOT_TOKEN || !env.TG_CHAT_ID) {
+    const tg = await getTelegramConfig(env.DB, env);
+    if (!tg.botToken || !tg.chatId) {
       return jsonResponse(
         { error: "Telegram secrets (TG_BOT_TOKEN / TG_CHAT_ID) are not configured" },
         503,
@@ -274,8 +419,8 @@ export async function handleApiRequest(
     }
     try {
       await sendTelegramMessage(
-        env.TG_BOT_TOKEN,
-        env.TG_CHAT_ID,
+        tg.botToken,
+        tg.chatId,
         formatTestMessage(nowMs),
         fetchFn,
       );

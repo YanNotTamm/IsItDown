@@ -1,5 +1,5 @@
 import type { CheckResult } from "./checker";
-import { TARGETS, type TargetConfig } from "./config";
+import { TARGETS, type Env, type TargetConfig } from "./config";
 import type { TargetState, TargetStatus } from "./evaluate";
 
 const HOUR_MS = 3_600_000;
@@ -171,6 +171,81 @@ export async function removeTarget(
       )
       .bind(nowMs, targetId),
     db.prepare(`DELETE FROM target_state WHERE target_id = ?`).bind(targetId),
+  ]);
+}
+
+export interface TelegramConfig {
+  botToken: string;
+  chatId: string;
+  accountName?: string;
+  source: "db" | "env" | "none";
+}
+
+export async function getTelegramConfig(
+  db: D1Database,
+  env: Env,
+): Promise<TelegramConfig> {
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT key, value FROM settings WHERE key IN ('tg_bot_token', 'tg_chat_id', 'tg_account_name')`,
+      )
+      .all<{ key: string; value: string }>();
+
+    const map = new Map((results ?? []).map((r) => [r.key, r.value]));
+    const dbToken = map.get("tg_bot_token")?.trim();
+    const dbChatId = map.get("tg_chat_id")?.trim();
+    const dbAccountName = map.get("tg_account_name")?.trim();
+
+    if (dbToken && dbChatId) {
+      return {
+        botToken: dbToken,
+        chatId: dbChatId,
+        accountName: dbAccountName || undefined,
+        source: "db",
+      };
+    }
+  } catch {
+    // Fallback to env secrets if settings table has not been migrated yet.
+  }
+
+  if (env.TG_BOT_TOKEN && env.TG_CHAT_ID) {
+    return {
+      botToken: env.TG_BOT_TOKEN,
+      chatId: env.TG_CHAT_ID,
+      source: "env",
+    };
+  }
+
+  return { botToken: "", chatId: "", source: "none" };
+}
+
+export async function saveTelegramConfig(
+  db: D1Database,
+  botToken: string,
+  chatId: string,
+  accountName: string,
+  nowMs: number,
+): Promise<void> {
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES ('tg_bot_token', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .bind(botToken, nowMs),
+    db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES ('tg_chat_id', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .bind(chatId, nowMs),
+    db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES ('tg_account_name', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .bind(accountName, nowMs),
   ]);
 }
 

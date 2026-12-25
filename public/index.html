@@ -28,9 +28,6 @@
           <button type="button" class="btn btn-primary" id="btn-check">
             <span class="btn-label" data-i18n="btnCheck">&gt;&gt; CEK SEKARANG</span>
           </button>
-          <button type="button" class="btn btn-secondary" id="btn-test-alert">
-            <span class="btn-label" data-i18n="btnTestAlert">[!] ALERT UJI</span>
-          </button>
           <button type="button" class="btn btn-secondary" id="btn-toggle-settings">
             <span class="btn-label" data-i18n="btnSettings">[=] PENGATURAN</span>
           </button>
@@ -153,35 +150,92 @@
         <button type="button" class="btn-link" id="btn-close-settings" data-i18n="btnClose">[X] TUTUP</button>
       </div>
       <div class="modal-body">
-        <form id="add-target-form" class="target-form" novalidate>
-          <h3 class="form-title" data-i18n="addServerTitle">+ TAMBAH SERVER BARU</h3>
-          <label class="field">
-            <span class="meta-label" data-i18n="fieldName">Nama server</span>
-            <input type="text" id="new-name" name="name" data-i18n-placeholder="phName" placeholder="Contoh: VPS Jakarta" autocomplete="off" required />
-          </label>
-          <label class="field">
-            <span class="meta-label" data-i18n="fieldUrl">URL target (hostname, bukan IP)</span>
-            <input type="url" id="new-url" name="url" data-i18n-placeholder="phUrl" placeholder="https://api.domainanda.com/health" autocomplete="off" required />
-          </label>
-          <div class="field-pair">
+        <!-- Section 1: Server List Table + Collapsible Add/Edit Form -->
+        <div class="settings-section-head">
+          <h3 class="form-title" data-i18n="registeredTitle">[ SERVER TERDAFTAR ]</h3>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-show-add-form">
+            <span class="btn-label" data-i18n="btnAddServer">+ TAMBAH SERVER</span>
+          </button>
+        </div>
+
+        <div id="target-form-wrap" class="settings-form-drawer hidden">
+          <form id="target-editor-form" class="target-form" novalidate>
+            <div class="settings-section-head">
+              <h4 class="form-title" id="target-editor-title">+ TAMBAH SERVER BARU</h4>
+              <button type="button" class="btn-link" id="btn-cancel-target-form" data-i18n="btnCancel">BATAL</button>
+            </div>
             <label class="field">
-              <span class="meta-label" data-i18n="fieldStatus">Status HTTP (opsional)</span>
-              <input type="number" id="new-status" name="expectedStatus" data-i18n-placeholder="phStatus" placeholder="default: 2xx" min="100" max="599" inputmode="numeric" />
+              <span class="meta-label" data-i18n="fieldName">Nama server</span>
+              <input type="text" id="new-name" name="name" data-i18n-placeholder="phName" placeholder="Contoh: VPS Jakarta" autocomplete="off" required />
             </label>
             <label class="field">
-              <span class="meta-label" data-i18n="fieldKeyword">Keyword (opsional)</span>
-              <input type="text" id="new-keyword" name="keyword" data-i18n-placeholder="phKeyword" placeholder="teks wajib di respon" autocomplete="off" />
+              <span class="meta-label" data-i18n="fieldUrl">URL target (hostname, bukan IP)</span>
+              <input type="url" id="new-url" name="url" data-i18n-placeholder="phUrl" placeholder="https://api.domainanda.com/health" autocomplete="off" required />
             </label>
-          </div>
-          <p class="form-error hidden" role="alert"></p>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary"><span class="btn-label" data-i18n="btnAddServer">+ TAMBAH SERVER</span></button>
-          </div>
-        </form>
+            <div class="field-pair">
+              <label class="field">
+                <span class="meta-label" data-i18n="fieldStatus">Status HTTP (opsional)</span>
+                <input type="number" id="new-status" name="expectedStatus" data-i18n-placeholder="phStatus" placeholder="default: 2xx" min="100" max="599" inputmode="numeric" />
+              </label>
+              <label class="field">
+                <span class="meta-label" data-i18n="fieldKeyword">Keyword (opsional)</span>
+                <input type="text" id="new-keyword" name="keyword" data-i18n-placeholder="phKeyword" placeholder="teks wajib di respon" autocomplete="off" />
+              </label>
+            </div>
+            <label class="toggle-label" id="target-enabled-row">
+              <input type="checkbox" id="new-enabled" checked />
+              <span data-i18n="activeToggle">AKTIF DIPANTAU</span>
+            </label>
+            <p class="form-error hidden" role="alert"></p>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="btn-submit-target">
+                <span class="btn-label" data-i18n="btnSave">SIMPAN</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="settings-table-wrap">
+          <table class="table settings-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="thTarget">Target</th>
+                <th scope="col">URL</th>
+                <th scope="col" class="col-actions">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="settings-target-list"></tbody>
+          </table>
+        </div>
 
         <div class="settings-divider"></div>
-        <h3 class="form-title" data-i18n="registeredTitle">[ SERVER TERDAFTAR ]</h3>
-        <div class="settings-list" id="settings-target-list"></div>
+
+        <!-- Section 2: Telegram Bot Setup Wizard + Alert Uji -->
+        <div class="settings-section-head">
+          <h3 class="form-title">[ NOTIFIKASI TELEGRAM ]</h3>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-test-alert">
+            <span class="btn-label" data-i18n="btnTestAlert">[!] ALERT UJI</span>
+          </button>
+        </div>
+
+        <div class="tg-status-box" id="tg-status-box">Memeriksa status Telegram…</div>
+
+        <div class="target-form tg-wizard">
+          <label class="field">
+            <span class="meta-label">1. Bot Token (dari @BotFather)</span>
+            <input type="password" id="tg-token-input" placeholder="123456789:ABCdef... (kosongkan jika pakai token tersimpan)" autocomplete="off" />
+          </label>
+          <p class="tg-help">
+            2. Buka bot Anda di Telegram, klik <strong>Start</strong> / kirim <code>/start</code>, lalu tekan tombol deteksi di bawah.
+          </p>
+          <p class="form-error hidden" id="tg-error" role="alert"></p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary" id="btn-tg-detect">
+              <span class="btn-label">DETEKSI AKUN TELEGRAM</span>
+            </button>
+          </div>
+          <div id="tg-candidates" class="tg-candidates hidden"></div>
+        </div>
       </div>
     </dialog>
 

@@ -46,12 +46,25 @@
 
   const elSettingsDialog = document.getElementById("settings-dialog");
   const btnCloseSettings = document.getElementById("btn-close-settings");
-  const elAddTargetForm = document.getElementById("add-target-form");
+  const btnShowAddForm = document.getElementById("btn-show-add-form");
+  const btnCancelTargetForm = document.getElementById("btn-cancel-target-form");
+  const elTargetFormWrap = document.getElementById("target-form-wrap");
+  const elTargetEditorForm = document.getElementById("target-editor-form");
+  const elTargetEditorTitle = document.getElementById("target-editor-title");
+  const btnSubmitTarget = document.getElementById("btn-submit-target");
   const elSettingsList = document.getElementById("settings-target-list");
   const inputNewName = document.getElementById("new-name");
   const inputNewUrl = document.getElementById("new-url");
   const inputNewStatus = document.getElementById("new-status");
   const inputNewKeyword = document.getElementById("new-keyword");
+  const inputNewEnabled = document.getElementById("new-enabled");
+  const elTgStatusBox = document.getElementById("tg-status-box");
+  const inputTgToken = document.getElementById("tg-token-input");
+  const btnTgDetect = document.getElementById("btn-tg-detect");
+  const elTgError = document.getElementById("tg-error");
+  const elTgCandidates = document.getElementById("tg-candidates");
+
+  let editingTargetId = null;
 
   const elConfirmDialog = document.getElementById("confirm-dialog");
   const elConfirmTitle = document.getElementById("confirm-title");
@@ -902,154 +915,134 @@
     });
   }
 
+  function openTargetEditor(target) {
+    clearFormErrors(elTargetEditorForm);
+    if (target) {
+      editingTargetId = target.id;
+      elTargetEditorTitle.textContent = "EDIT: " + target.name;
+      inputNewName.value = target.name;
+      inputNewUrl.value = target.url;
+      inputNewStatus.value =
+        target.expectedStatus !== undefined && target.expectedStatus !== null
+          ? String(target.expectedStatus)
+          : "";
+      inputNewKeyword.value = target.keyword || "";
+      inputNewEnabled.checked = Boolean(target.enabled);
+    } else {
+      editingTargetId = null;
+      elTargetEditorTitle.textContent = dict.addServerTitle || "+ TAMBAH SERVER BARU";
+      elTargetEditorForm.reset();
+      inputNewEnabled.checked = true;
+    }
+    elTargetFormWrap.classList.remove("hidden");
+    inputNewName.focus();
+  }
+
+  function closeTargetEditor() {
+    editingTargetId = null;
+    elTargetFormWrap.classList.add("hidden");
+    clearFormErrors(elTargetEditorForm);
+  }
+
   function renderSettingsTargets(targets) {
     clearNode(elSettingsList);
     if (!targets || targets.length === 0) {
-      elSettingsList.appendChild(makeEl("p", "muted", "Belum ada target."));
+      const tr = makeEl("tr");
+      const td = makeEl("td", "muted", dict.noTargets || "Belum ada target.");
+      td.colSpan = 3;
+      tr.appendChild(td);
+      elSettingsList.appendChild(tr);
       return;
     }
 
     for (const t of targets) {
-      const form = makeEl("form", "target-form settings-item");
-      form.noValidate = true;
+      const tr = makeEl("tr");
 
-      form.appendChild(makeEl("p", "item-id", "ID: " + t.id));
+      const tdName = makeEl("td");
+      tdName.setAttribute("data-label", dict.thTarget || "Target");
+      tdName.appendChild(makeEl("div", "detail-stat-val", t.name));
+      tdName.appendChild(
+        makeEl(
+          "span",
+          t.enabled ? "badge badge-up" : "badge badge-unknown",
+          t.enabled ? "AKTIF" : (dict.statusDisabled || "NONAKTIF"),
+        ),
+      );
 
-      const fName = makeEl("label", "field");
-      fName.appendChild(makeEl("span", "meta-label", "Nama server"));
-      const inpName = document.createElement("input");
-      inpName.type = "text";
-      inpName.value = t.name;
-      inpName.required = true;
-      fName.appendChild(inpName);
+      const tdUrl = makeEl("td", "settings-row-url", t.url);
+      tdUrl.setAttribute("data-label", "URL");
 
-      const fUrl = makeEl("label", "field");
-      fUrl.appendChild(makeEl("span", "meta-label", "URL target (hostname, bukan IP)"));
-      const inpUrl = document.createElement("input");
-      inpUrl.type = "url";
-      inpUrl.value = t.url;
-      inpUrl.required = true;
-      fUrl.appendChild(inpUrl);
+      const tdActions = makeEl("td", "col-actions");
+      tdActions.setAttribute("data-label", "Aksi");
+      const group = makeEl("div", "settings-row-actions");
 
-      const pair = makeEl("div", "field-pair");
-      const fStatus = makeEl("label", "field");
-      fStatus.appendChild(makeEl("span", "meta-label", "Status HTTP (opsional)"));
-      const inpStatus = document.createElement("input");
-      inpStatus.type = "number";
-      inpStatus.min = "100";
-      inpStatus.max = "599";
-      inpStatus.placeholder = "default: 2xx";
-      inpStatus.inputMode = "numeric";
-      inpStatus.value =
-        t.expectedStatus !== undefined && t.expectedStatus !== null
-          ? String(t.expectedStatus)
-          : "";
-      fStatus.appendChild(inpStatus);
+      const btnEdit = makeEl("button", "btn btn-secondary btn-sm");
+      btnEdit.type = "button";
+      btnEdit.textContent = "EDIT";
+      btnEdit.addEventListener("click", () => openTargetEditor(t));
 
-      const fKey = makeEl("label", "field");
-      fKey.appendChild(makeEl("span", "meta-label", "Keyword (opsional)"));
-      const inpKey = document.createElement("input");
-      inpKey.type = "text";
-      inpKey.placeholder = "teks wajib di respon";
-      inpKey.value = t.keyword || "";
-      fKey.appendChild(inpKey);
-
-      pair.appendChild(fStatus);
-      pair.appendChild(fKey);
-
-      const errEl = makeEl("p", "form-error hidden");
-      errEl.setAttribute("role", "alert");
-
-      const actions = makeEl("div", "form-actions");
-      const toggleLabel = makeEl("label", "toggle-label");
-      const chkEnabled = document.createElement("input");
-      chkEnabled.type = "checkbox";
-      chkEnabled.checked = Boolean(t.enabled);
-      toggleLabel.appendChild(chkEnabled);
-      toggleLabel.appendChild(makeEl("span", "", "AKTIF DIPANTAU"));
-
-      const group = makeEl("div", "btn-group");
-      const btnSave = makeEl("button", "btn btn-primary");
-      btnSave.type = "submit";
-      btnSave.appendChild(makeEl("span", "btn-label", "SIMPAN"));
-
-      const btnDel = makeEl("button", "btn btn-danger");
+      const btnDel = makeEl("button", "btn btn-danger btn-sm");
       btnDel.type = "button";
-      btnDel.appendChild(makeEl("span", "btn-label", "HAPUS"));
-
-      group.appendChild(btnSave);
-      group.appendChild(btnDel);
-      actions.appendChild(toggleLabel);
-      actions.appendChild(group);
-
-      form.appendChild(fName);
-      form.appendChild(fUrl);
-      form.appendChild(pair);
-      form.appendChild(errEl);
-      form.appendChild(actions);
-
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        clearFormErrors(form);
-        const valid = validateTargetForm(inpName, inpUrl, inpStatus, form);
-        if (!valid) return;
-
-        setButtonBusy(btnSave, true, "MENYIMPAN…", "SIMPAN");
-        try {
-          const res = await fetch("/api/targets/" + encodeURIComponent(t.id), {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: valid.name,
-              url: valid.url,
-              expectedStatus: valid.expectedStatus === undefined ? null : valid.expectedStatus,
-              keyword: inpKey.value.trim(),
-              enabled: chkEnabled.checked,
-            }),
-          });
-          const data = await res.json();
-          if (!res.ok) {
-            showFormError(form, translateError(data.error));
-            return;
-          }
-          showFeedback("Perubahan server '" + data.target.name + "' tersimpan.");
-          await refreshAll();
-          await loadSettingsTargets();
-        } catch {
-          showFormError(form, "Gagal menyimpan perubahan. Periksa koneksi Anda.");
-        } finally {
-          setButtonBusy(btnSave, false, "MENYIMPAN…", "SIMPAN");
-        }
-      });
-
+      btnDel.textContent = dict.btnDelete || "HAPUS";
       btnDel.addEventListener("click", async () => {
-        clearFormErrors(form);
         const ok = await confirmDelete(t.name);
         if (!ok) return;
-
-        setButtonBusy(btnDel, true, "MENGHAPUS…", "HAPUS");
+        btnDel.disabled = true;
         try {
           const res = await fetch("/api/targets/" + encodeURIComponent(t.id), {
             method: "DELETE",
           });
           const data = await res.json();
           if (!res.ok) {
-            showFormError(form, translateError(data.error));
-            setButtonBusy(btnDel, false, "MENGHAPUS…", "HAPUS");
+            showFeedback(translateError(data.error), true);
+            btnDel.disabled = false;
             return;
           }
-          form.classList.add("removing");
-          await new Promise((r) => setTimeout(r, 240));
+          if (editingTargetId === t.id) {
+            closeTargetEditor();
+          }
           showFeedback("Target '" + t.name + "' telah dihapus.");
           await refreshAll();
           await loadSettingsTargets();
         } catch {
-          showFormError(form, "Gagal menghapus target. Periksa koneksi Anda.");
-          setButtonBusy(btnDel, false, "MENGHAPUS…", "HAPUS");
+          showFeedback("Gagal menghapus target.", true);
+          btnDel.disabled = false;
         }
       });
 
-      elSettingsList.appendChild(form);
+      group.appendChild(btnEdit);
+      group.appendChild(btnDel);
+      tdActions.appendChild(group);
+
+      tr.appendChild(tdName);
+      tr.appendChild(tdUrl);
+      tr.appendChild(tdActions);
+      elSettingsList.appendChild(tr);
+    }
+  }
+
+  async function loadTelegramStatus() {
+    try {
+      const res = await fetch("/api/telegram/status", { cache: "no-store" });
+      if (!res.ok) {
+        elTgStatusBox.textContent = "Gagal memeriksa status Telegram.";
+        elTgStatusBox.classList.remove("is-ok");
+        return;
+      }
+      const data = await res.json();
+      if (data.configured) {
+        const label = data.accountName
+          ? data.accountName + " (ID: " + data.chatId + ")"
+          : "Chat ID: " + data.chatId;
+        elTgStatusBox.textContent = "TERHUBUNG — " + label;
+        elTgStatusBox.classList.add("is-ok");
+      } else {
+        elTgStatusBox.textContent = "Belum terkonfigurasi. Ikuti langkah di bawah untuk menghubungkan bot.";
+        elTgStatusBox.classList.remove("is-ok");
+      }
+    } catch {
+      elTgStatusBox.textContent = "Gagal menghubungi API status Telegram.";
+      elTgStatusBox.classList.remove("is-ok");
     }
   }
 
@@ -1078,47 +1071,170 @@
     activeDetailTargetId = null;
   });
 
+  btnShowAddForm.addEventListener("click", () => openTargetEditor(null));
+  btnCancelTargetForm.addEventListener("click", closeTargetEditor);
+
   btnToggleSettings.addEventListener("click", async () => {
-    clearFormErrors(elAddTargetForm);
-    await loadSettingsTargets();
+    closeTargetEditor();
+    elTgError.classList.add("hidden");
+    elTgCandidates.classList.add("hidden");
+    clearNode(elTgCandidates);
+    await Promise.all([loadSettingsTargets(), loadTelegramStatus()]);
     if (typeof elSettingsDialog.showModal === "function" && !elSettingsDialog.open) {
       elSettingsDialog.showModal();
     }
   });
 
-  elAddTargetForm.addEventListener("submit", async (event) => {
+  elTargetEditorForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    clearFormErrors(elAddTargetForm);
-    const valid = validateTargetForm(inputNewName, inputNewUrl, inputNewStatus, elAddTargetForm);
+    clearFormErrors(elTargetEditorForm);
+    const valid = validateTargetForm(inputNewName, inputNewUrl, inputNewStatus, elTargetEditorForm);
     if (!valid) return;
 
-    const submitBtn = elAddTargetForm.querySelector('button[type="submit"]');
-    setButtonBusy(submitBtn, true, "MENAMBAH…", "+ TAMBAH SERVER");
+    const isEdit = Boolean(editingTargetId);
+    setButtonBusy(btnSubmitTarget, true, "MENYIMPAN…", dict.btnSave || "SIMPAN");
     try {
-      const res = await fetch("/api/targets", {
-        method: "POST",
+      const endpoint = isEdit
+        ? "/api/targets/" + encodeURIComponent(editingTargetId)
+        : "/api/targets";
+      const res = await fetch(endpoint, {
+        method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: valid.name,
           url: valid.url,
-          expectedStatus: valid.expectedStatus,
+          expectedStatus: isEdit
+            ? valid.expectedStatus === undefined
+              ? null
+              : valid.expectedStatus
+            : valid.expectedStatus,
           keyword: inputNewKeyword.value.trim(),
-          enabled: true,
+          enabled: inputNewEnabled.checked,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        showFormError(elAddTargetForm, translateError(data.error));
+        showFormError(elTargetEditorForm, translateError(data.error));
         return;
       }
-      elAddTargetForm.reset();
-      showFeedback("Server baru '" + data.target.name + "' berhasil ditambahkan.");
+      closeTargetEditor();
+      showFeedback(
+        isEdit
+          ? "Perubahan server '" + data.target.name + "' tersimpan."
+          : "Server baru '" + data.target.name + "' berhasil ditambahkan.",
+      );
       await refreshAll();
       await loadSettingsTargets();
     } catch {
-      showFormError(elAddTargetForm, "Gagal menambahkan server. Periksa koneksi Anda.");
+      showFormError(elTargetEditorForm, "Gagal menyimpan server. Periksa koneksi Anda.");
     } finally {
-      setButtonBusy(submitBtn, false, "MENAMBAH…", "+ TAMBAH SERVER");
+      setButtonBusy(btnSubmitTarget, false, "MENYIMPAN…", dict.btnSave || "SIMPAN");
+    }
+  });
+
+  btnTgDetect.addEventListener("click", async () => {
+    elTgError.classList.add("hidden");
+    elTgCandidates.classList.add("hidden");
+    clearNode(elTgCandidates);
+
+    const token = inputTgToken.value.trim();
+    setButtonBusy(btnTgDetect, true, "MENDETEKSI…", "DETEKSI AKUN TELEGRAM");
+    try {
+      const res = await fetch("/api/telegram/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ botToken: token }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        elTgError.textContent = data.error || "Gagal mendeteksi akun Telegram.";
+        elTgError.classList.remove("hidden");
+        return;
+      }
+
+      const candidates = data.candidates || [];
+      if (candidates.length === 0) {
+        elTgError.textContent =
+          "Belum ada pesan masuk ke @" +
+          (data.botUsername || "bot") +
+          ". Kirim /start dulu di Telegram, lalu klik Deteksi lagi.";
+        elTgError.classList.remove("hidden");
+        return;
+      }
+
+      for (const c of candidates) {
+        const card = makeEl("div", "tg-candidate-card");
+        const displayLabel = c.username ? c.displayName + " (@" + c.username + ")" : c.displayName;
+        card.appendChild(
+          makeEl(
+            "div",
+            "tg-candidate-info",
+            "Apakah benar akun Telegram \"" +
+              displayLabel +
+              "\" (ID: " +
+              c.chatId +
+              ") ini yang akan menerima notifikasi dari @" +
+              (data.botUsername || "bot") +
+              "?",
+          ),
+        );
+        const actions = makeEl("div", "btn-group");
+        const btnConfirm = makeEl("button", "btn btn-primary btn-sm", "YA, KONFIRMASI & SIMPAN");
+        btnConfirm.type = "button";
+        btnConfirm.addEventListener("click", async () => {
+          btnConfirm.disabled = true;
+          try {
+            const saveRes = await fetch("/api/telegram/save", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                botToken: token,
+                chatId: c.chatId,
+                accountName: displayLabel,
+              }),
+            });
+            const saveData = await saveRes.json();
+            if (!saveRes.ok) {
+              elTgError.textContent = saveData.error || "Gagal menyimpan konfigurasi Telegram.";
+              elTgError.classList.remove("hidden");
+              btnConfirm.disabled = false;
+              return;
+            }
+            inputTgToken.value = "";
+            elTgCandidates.classList.add("hidden");
+            clearNode(elTgCandidates);
+            await loadTelegramStatus();
+            showFeedback(
+              "Akun Telegram '" +
+                displayLabel +
+                "' berhasil disimpan" +
+                (saveData.testSent ? " dan pesan konfirmasi sudah dikirim!" : "."),
+            );
+          } catch {
+            elTgError.textContent = "Gagal menyimpan konfigurasi Telegram.";
+            elTgError.classList.remove("hidden");
+            btnConfirm.disabled = false;
+          }
+        });
+
+        const btnDismiss = makeEl("button", "btn btn-secondary btn-sm", "BATAL");
+        btnDismiss.type = "button";
+        btnDismiss.addEventListener("click", () => {
+          elTgCandidates.classList.add("hidden");
+          clearNode(elTgCandidates);
+        });
+
+        actions.appendChild(btnConfirm);
+        actions.appendChild(btnDismiss);
+        card.appendChild(actions);
+        elTgCandidates.appendChild(card);
+      }
+      elTgCandidates.classList.remove("hidden");
+    } catch {
+      elTgError.textContent = "Gagal terhubung ke server.";
+      elTgError.classList.remove("hidden");
+    } finally {
+      setButtonBusy(btnTgDetect, false, "MENDETEKSI…", "DETEKSI AKUN TELEGRAM");
     }
   });
 
